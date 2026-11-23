@@ -2,7 +2,7 @@
 
 # Ingest Codemap
 
-> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-09-22 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-11-23 · **Owner:** @kevyn
 
 **Entry Points:** `ingest/worker.py` (`IngestWorker`), started from `rag_admin` lifespan / jobs
 
@@ -26,7 +26,8 @@ Admin queue (SQLite)
 
 | Module | Purpose |
 | --- | --- |
-| `ingest/worker.py` | Queue consumer, file concurrency, reindex schedulers |
+| `ingest/worker.py` | Queue consumer, file concurrency, reindex schedulers; ~1 s interruptible backoff after `EndpointUnavailable` |
+| `ingest/db.py` | Ingest SQLite state; `PRAGMA busy_timeout = 5000` on every connection |
 | `ingest/endpoint_health.py` | Probe embed + Qdrant; wait/resume instead of failing files |
 | `ingest/pipeline.py` | Per-file embed + upsert orchestration |
 | `ingest/chunking.py` | Chonkie execution, `INGEST_CHUNK_*` |

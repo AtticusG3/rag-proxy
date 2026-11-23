@@ -2,7 +2,7 @@
 
 # rag_proxy docs
 
-> **Type:** Reference (index) · **Audience:** everyone · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+> **Type:** Reference (index) · **Audience:** everyone · **Last reviewed:** 2026-11-23 · **Owner:** @kevyn
 
 Operator and integrator guides for rag_proxy: transparent RAG middleware in front of any `/v1`-compatible chat API (`LLAMA_SWAP_URL`). Diagrams use [Mermaid](https://mermaid.js.org/), which renders on Gitea and GitHub.
 
@@ -37,11 +37,11 @@ Legend: 🟢 current (checked against the code) · 🟡 needs review (style and 
 |---|---|---|---|---|
 | Tutorial | [Getting started](getting-started.md) | Tutorial | 🟢 current | 2026-11-22 |
 | How-to | [Deployment](deployment.md) | How-to | 🟡 needs review | 2026-11-22 |
-| How-to | [Troubleshooting](troubleshooting.md) | How-to | 🟢 current | 2026-11-22 |
-| How-to | [Ingest and admin](ingest-and-admin.md) | How-to | 🟡 needs review | 2026-11-22 |
+| How-to | [Troubleshooting](troubleshooting.md) | How-to | 🟢 current | 2026-11-23 |
+| How-to | [Ingest and admin](ingest-and-admin.md) | How-to | 🟢 current | 2026-11-23 |
 | How-to | [MemGraphRAG](memgraphrag.md) | How-to | 🟡 needs review | 2026-11-22 |
 | How-to | [Performance tuning](performance.md) | How-to | 🟡 needs review | 2026-11-22 |
-| Reference | [Configuration](configuration.md) | Reference | 🟢 current | 2026-11-22 |
+| Reference | [Configuration](configuration.md) | Reference | 🟢 current | 2026-11-23 |
 | Reference | [Headers and clients](headers-and-clients.md) | Reference | 🟢 current | 2026-11-22 |
 | Reference | [Observability](observability.md) | Reference | 🟢 current | 2026-11-22 |
 | Reference | [Cognitive operator reference](COGNITIVE_RAG_PLAN.md) | Reference | 🟡 needs review | 2026-11-23 |
@@ -52,8 +52,8 @@ Legend: 🟢 current (checked against the code) · 🟡 needs review (style and 
 | Explanation | [Cognitive pipeline](cognitive-pipeline.md) | Explanation | 🟡 needs review | 2026-11-22 |
 | Codemaps | [Codemaps index](CODEMAPS/INDEX.md) | Reference | 🟡 needs review | 2026-09-22 |
 | Codemaps | [Proxy codemap](CODEMAPS/proxy.md) | Reference | 🟡 needs review | 2026-11-16 |
-| Codemaps | [Admin codemap](CODEMAPS/admin.md) | Reference | 🟡 needs review | 2026-11-16 |
-| Codemaps | [Ingest codemap](CODEMAPS/ingest.md) | Reference | 🟡 needs review | 2026-09-22 |
+| Codemaps | [Admin codemap](CODEMAPS/admin.md) | Reference | 🟢 current | 2026-11-23 |
+| Codemaps | [Ingest codemap](CODEMAPS/ingest.md) | Reference | 🟢 current | 2026-11-23 |
 | Codemaps | [Sidecars codemap](CODEMAPS/sidecars.md) | Reference | 🟡 needs review | 2026-11-16 |
 | Decisions | [ADR 0001: sparse sidecar serves from a snapshot](adr/0001-sparse-sidecar-snapshot-serving.md) | Explanation (ADR) | 🟡 needs review | 2026-11-13 |
 | Specs | [Spec 0001: streamed sparse rebuild](specs/0001-streamed-sparse-rebuild.md) | Explanation (spec) | 🟡 needs review | 2026-11-13 |

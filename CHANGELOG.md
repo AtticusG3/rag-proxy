@@ -10,15 +10,18 @@ Dates are YYYY-MM-DD (AEST). Numbers in brackets are Gitea issues or pull reques
 
 - `CHANGELOG.md` (this file), back-filled from the v1.1.0 and v1.2.0 release commits (#68).
 - Docs index lists every page with its type, status and review date (#68).
+- Operator docs for Content Explorer catalog sources (kiwix default browse), ingest outage backoff / SQLite `busy_timeout`, and admin `/api/*` JSON 401 behaviour.
 
 ### Changed
 
 - Docs follow the house docs standard: Australian spelling, no em dashes, `Last reviewed` stamps, breadcrumbs, `See also` and `Linked from` on every page. `AGENTS.md` now carries the mandatory docs rule (#68).
+- Transcript capture docs note the `<rag-context-start>` / `<rag-context-end>` markers used when stripping injected blocks (#23).
 
 ### Fixed
 
 - Quick start now loads `.env` into the shell before `python rag_proxy.py`. The proxy reads only environment variables (#68).
 - Docs now describe the `502`/`504` JSON errors for a dead or slow upstream, the real `RAG: no chunks` log line, the `stages=` trace markers, streaming of non-SSE chunked bodies, and the Linux test install line (#68).
+- Content Explorer feature line no longer claims the page browses already-indexed material; it browses remote catalogs.
 
 ## [1.2.0] - 2026-11-19
 
