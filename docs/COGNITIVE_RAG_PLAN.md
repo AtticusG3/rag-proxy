@@ -1,4 +1,8 @@
-# Cognitive RAG Proxy — Operator Reference
+[Docs home](README.md) › [Cognitive pipeline](cognitive-pipeline.md) › Operator reference
+
+# Cognitive RAG Proxy: Operator Reference
+
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-23 · **Owner:** @kevyn
 
 Detailed rollout phases, flag matrix, and failure modes for the cognitive pipeline. Architecture implemented in the `rag_proxy/` package.
 
@@ -6,9 +10,9 @@ Detailed rollout phases, flag matrix, and failure modes for the cognitive pipeli
 
 ## Enabling cognitive mode (step-by-step)
 
-**Prerequisite:** Legacy RAG works (`ENABLE_COGNITIVE_PIPELINE=false`, logs show `RAG: injected N chunk(s)` for a known-good query). See [Getting started — Verify the stack](getting-started.md#verify-the-stack).
+**Prerequisite:** Legacy RAG works (`ENABLE_COGNITIVE_PIPELINE=false`, logs show `RAG: injected N chunk(s)` for a known-good query). See [Getting started: Verify the stack](getting-started.md#verify-the-stack).
 
-### Phase 0 — Baseline
+### Phase 0: Baseline
 
 ```bash
 # .env
@@ -17,7 +21,7 @@ ENABLE_COGNITIVE_PIPELINE=false
 
 Confirm one chat request injects chunks. Note the query and scores for comparison later.
 
-### Phase 1 — Pipeline on, tier0 observe-only
+### Phase 1: Pipeline on, tier0 observe-only
 
 ```bash
 ENABLE_COGNITIVE_PIPELINE=true
@@ -29,13 +33,13 @@ ENABLE_REQUEST_TRACE=true
 
 Restart proxy. Send:
 
-- A greeting (`hi`) — trace should show `tier0:bypass` and retrieval skipped (heuristics on).
-- A knowledge FAQ (`what is rag?`) — should still retrieve (tier0 is greetings/acks only).
-- An infra question (`what port is qdrant on?`) — should retrieve.
+- A greeting (`hi`): trace should show `tier0:bypass` and retrieval skipped (heuristics on).
+- A knowledge FAQ (`what is rag?`): should still retrieve (tier0 is greetings/acks only).
+- An infra question (`what port is qdrant on?`): should retrieve.
 
-Watch logs for `trace=… stages=tier0,…` (and later `intent,gating` once those flags are on). With `ENABLE_JSON_LOGS=true`, check `gating_would_skip` only after gating is enabled.
+Watch logs for `trace=… stages=intent:…` once the intent router is on. Tier 0 and gating only add a marker when they act (for example `tier0:bypass` or `gating:<decision>`). With `ENABLE_JSON_LOGS=true`, check `gating_would_skip` only after gating is enabled.
 
-### Phase 2 — Gating live
+### Phase 2: Gating live
 
 ```bash
 ENABLE_RETRIEVAL_GATING=true
@@ -47,17 +51,17 @@ GATING_LOG_ONLY=false
 
 If good queries stop retrieving, lower `INTENT_CONFIDENCE_THRESHOLD` or disable intent until rules are tuned.
 
-### Phase 3 — Optional subsystems (one per week)
+### Phase 3: Optional subsystems (one per week)
 
 Enable individually; re-run the same test query after each change:
 
 | Order | Flag | Requires | Verify |
 |-------|------|----------|--------|
 | 1 | `ENABLE_INTENT_ROUTER=true` | optional `INTENT_MODEL` | trace shows `intent=` label |
-| 2 | `ENABLE_QUERY_REWRITE=true` | — | `rewrite` in `stage_trace` |
+| 2 | `ENABLE_QUERY_REWRITE=true` | none | `rewrite:deterministic` or `rewrite:llm` in `stages` |
 | 3 | `ENABLE_HYBRID_RETRIEVAL=true` | `SPARSE_INDEX_URL` sidecar; leave `SPARSE_RESERVE_FRACTION=0` unless you want sparse-only slots | hybrid hits in trace |
 | 4 | `ENABLE_RERANKER=true` | `RERANKER_URL` sidecar | rerank stage, reordered scores |
-| 5 | Tier 3 flags (`ENABLE_GRAPH_LOOKUP`, `ENABLE_MEMGRAPHRAG`, `ENABLE_TOOLS`, `ENABLE_ROLLING_MEMORY`) | graph/tools/memory DB paths; MemGraphRAG index — [memgraphrag.md](memgraphrag.md) | see External services |
+| 5 | Tier 3 flags (`ENABLE_GRAPH_LOOKUP`, `ENABLE_MEMGRAPHRAG`, `ENABLE_TOOLS`, `ENABLE_ROLLING_MEMORY`) | graph/tools/memory DB paths; MemGraphRAG index (see [memgraphrag.md](memgraphrag.md)) | see External services |
 
 After each flag: `sudo systemctl restart rag-proxy` (systemd) or restart `python rag_proxy.py`.
 
@@ -69,11 +73,11 @@ Send these on chat `POST` requests only. Case-insensitive header names.
 |--------|---------|--------|
 | `X-RAG-Mode` | `off` | Skip all RAG for this request |
 | `X-RAG-Mode` | `force` | Always retrieve; bypass tier0/gating skip |
-| `X-RAG-Mode` | `auto` | Default pipeline behavior |
+| `X-RAG-Mode` | `auto` | Default pipeline behaviour |
 | `X-No-Cache` | `true` | Bypass embed cache when `ENABLE_EMBED_CACHE=true` |
 | `X-Conversation-Id` | `session-abc` | Key for rolling memory when enabled |
 
-Example — force retrieval for one call:
+To force retrieval for one call:
 
 ```bash
 curl -s -X POST "http://127.0.0.1:8088/v1/chat/completions" \
@@ -83,7 +87,7 @@ curl -s -X POST "http://127.0.0.1:8088/v1/chat/completions" \
   -d '{"model":"your-model","messages":[{"role":"user","content":"hello"}],"stream":false}'
 ```
 
-Example — skip RAG for a meta prompt:
+To skip RAG for a meta prompt:
 
 ```bash
 curl -s -X POST "http://127.0.0.1:8088/v1/chat/completions" \
@@ -97,17 +101,17 @@ curl -s -X POST "http://127.0.0.1:8088/v1/chat/completions" \
 With `ENABLE_REQUEST_TRACE=true` (default), each cognitive request emits one summary line at INFO:
 
 ```text
-trace=a1b2c3d4e5f6 tier=tier2_retrieval intent=infra retrieval=full chunks=3 latency_ms={'tier0': 1.2, 'retrieve': 89.4, ...} stages=tier0,intent,gating,retrieve,context
+trace=a1b2c3d4e5f6 tier=tier2_retrieval intent=infra_debug retrieval=full chunks=3 latency_ms={'tier0': 1.2, 'retrieve': 89.4, ...} stages=intent:infra_debug:0.80,retrieve:5,inject:3
 ```
 
 | Field | Meaning |
 |-------|---------|
-| `trace` | Correlation id — grep one request end-to-end |
+| `trace` | Correlation id. Grep it to follow one request end-to-end |
 | `tier` | Highest tier reached |
 | `intent` | Classified intent label |
 | `retrieval` | `skip`, `light`, or `full` |
 | `chunks` | Count injected into system message |
-| `stages` | Stages that actually ran (disabled/budget-skipped omitted) |
+| `stages` | Comma-separated stage markers such as `retrieve:5`, `inject:3`, `rerank:ok` or `intent:<label>:<confidence>`. Only stages that record a marker appear, so skipped or disabled stages are missing |
 | `latency_ms` | Per-stage milliseconds |
 
 Set `ENABLE_JSON_LOGS=true` for machine-readable JSON (includes `gating_would_skip`, `scores`, `errors`).
@@ -164,7 +168,7 @@ The `tier0` stage is always registered when the cognitive pipeline is on (`enabl
 
 ## Transcript capture
 
-Optional JSONL capture for fine-tuning exports and RAG corpus promotion. Separate from pipeline observability; disabled by default. Not part of the cognitive stage list — runs in the proxy route after the pipeline.
+Optional JSONL capture for fine-tuning exports and RAG corpus promotion. Separate from pipeline observability; disabled by default. It is not part of the cognitive stage list and runs in the proxy route after the pipeline.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -187,17 +191,17 @@ python scripts/export_finetune_dataset.py --input /var/lib/rag_proxy/capture/fin
 python scripts/promote_rag_corpus.py --input /var/lib/rag_proxy/capture/rag_improvement.jsonl --dry-run
 ```
 
-Full reference: [Configuration — Transcript capture](configuration.md#transcript-capture).
+Full reference: [Configuration: Transcript capture](configuration.md#transcript-capture).
 
 ## Latency budgets
 
 - `COGNITIVE_LATENCY_BUDGET_MS` (800): global budget; orchestrator skips stages when remaining ms `< min_budget_ms`.
 - Per-stage entrance minimums (skip if remaining budget too low):
-  - `STAGE_BUDGET_ROUTING_MS` (0) — model routing
-  - `STAGE_BUDGET_REWRITE_MS` (20) — query rewrite
-  - `STAGE_BUDGET_RETRIEVE_MS` (50) — embed + Qdrant/hybrid
-  - `STAGE_BUDGET_GRAPH_MS` (100) — graph lookup
-  - `STAGE_BUDGET_MEMGRAPHRAG_MS` (200) — MemGraphRAG stage
+  - `STAGE_BUDGET_ROUTING_MS` (0): model routing
+  - `STAGE_BUDGET_REWRITE_MS` (20): query rewrite
+  - `STAGE_BUDGET_RETRIEVE_MS` (50): embed + Qdrant/hybrid
+  - `STAGE_BUDGET_GRAPH_MS` (100): graph lookup
+  - `STAGE_BUDGET_MEMGRAPHRAG_MS` (200): MemGraphRAG stage
   - Rerank uses `RERANK_TIMEOUT_MS` as its min budget and `RERANK_STAGE_TIMEOUT_MS` as its exec cap; tools use `TOOL_BUDGET_MS`.
 - Hard exec timeouts (separate from budgets): `STAGE_TIMEOUT_REWRITE_MS` (2000), `STAGE_TIMEOUT_RETRIEVE_MS` (5000), `STAGE_TIMEOUT_GRAPH_MS` (2000), `STAGE_TIMEOUT_MEMGRAPHRAG_MS` (5000); fallback `STAGE_EXEC_TIMEOUT_MS` (30000).
 - Stages run in registration order; when budget is exhausted later stages are skipped (no reordering).
@@ -210,7 +214,7 @@ Full reference: [Configuration — Transcript capture](configuration.md#transcri
 | Sparse BM25 | `SPARSE_INDEX_URL` | POST `/search` JSON; optional |
 | Reranker | `RERANKER_URL` | POST `/rerank` with `pairs`, `top_k` |
 | Graph | `GRAPH_DB_PATH` | SQLite `entities` / `edges` tables |
-| MemGraphRAG | `MEMGRAPHRAG_DB_PATH` | SQLite three-layer index — [MemGraphRAG operator guide](memgraphrag.md) |
+| MemGraphRAG | `MEMGRAPHRAG_DB_PATH` | SQLite three-layer index. See the [MemGraphRAG operator guide](memgraphrag.md) |
 | Memory | `MEMORY_DB_PATH` | SQLite `session_memory` |
 
 ## Model recommendations (examples)
@@ -225,13 +229,33 @@ Full reference: [Configuration — Transcript capture](configuration.md#transcri
 
 | Symptom | What to do |
 |---------|------------|
-| Always slow | Tier 0/gating off — every request embeds + searches Qdrant; enable `ENABLE_TIER0_HEURISTICS` and `ENABLE_RETRIEVAL_GATING` |
-| Never retrieves | Gating too aggressive — set `GATING_LOG_ONLY=true` and inspect traces; lower `INTENT_CONFIDENCE_THRESHOLD`; try `X-RAG-Mode: force` |
+| Always slow | Tier 0/gating off, so every request embeds + searches Qdrant; enable `ENABLE_TIER0_HEURISTICS` and `ENABLE_RETRIEVAL_GATING` |
+| Never retrieves | Gating too aggressive: set `GATING_LOG_ONLY=true` and inspect traces; lower `INTENT_CONFIDENCE_THRESHOLD`; try `X-RAG-Mode: force` |
 | Rerank stalls | Increase `RERANK_STAGE_TIMEOUT_MS` or set `ENABLE_RERANKER=false` |
 | Tools leak paths | Narrow `TOOL_ALLOWED_ROOTS` to comma-separated absolute paths |
 | Stage skipped unexpectedly | Compare `latency_ms` total to `COGNITIVE_LATENCY_BUDGET_MS`; raise `STAGE_BUDGET_*` or global budget |
 | No trace logs | Set `ENABLE_REQUEST_TRACE=true`; ensure `LOG_LEVEL=INFO` |
 | Metrics 404 | Set `ENABLE_METRICS=true`; hit `http://<proxy>:8088/metrics` |
-| Chat works, RAG silent | Fail-open — check WARNING lines for embed/Qdrant errors; run [smoke tests](getting-started.md#verify-the-stack) |
+| Chat works, RAG silent | Fail-open: check WARNING lines for embed/Qdrant errors; run [smoke tests](getting-started.md#verify-the-stack) |
 
 Cognitive and RAG errors are fail-open: the original request body is forwarded unchanged.
+
+## See also
+
+- [Cognitive pipeline](cognitive-pipeline.md): the one-page summary of this reference.
+- [Configuration: Cognitive pipeline](configuration.md#cognitive-pipeline-master-and-stages): every flag and default.
+- [Troubleshooting](troubleshooting.md#cognitive-mode-feels-random): symptoms and fixes when cognitive mode misbehaves.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Cognitive pipeline](cognitive-pipeline.md)
+- [Configuration](configuration.md)
+- [Deployment](deployment.md)
+- [Getting started](getting-started.md)
+- [MemGraphRAG operator guide](memgraphrag.md)
+- [Observability](observability.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+- [Troubleshooting](troubleshooting.md)
+<!-- backlinks:end -->

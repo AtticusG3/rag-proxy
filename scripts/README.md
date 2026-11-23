@@ -1,5 +1,7 @@
 # Scripts
 
+> **Type:** Reference · **Audience:** operators, developers · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+
 Helper scripts for operators and homelab dev. Run from repo root unless noted.
 
 ## Operator scripts
@@ -36,4 +38,3 @@ Not required for a standard deploy.
 | [`ingest_books.py`](ingest_books.py) | One-off book ingest (hardcoded paths) |
 | [`diag_buster.py`](diag_buster.py) | One-shot buster health dump (admin SQLite, Qdrant, embed, systemd; `--fix-embed-url`) |
 | [`buster-smoke-remote.py`](buster-smoke-remote.py) | Post-deploy smoke checks on buster host (embed, proxy metrics) |
-| [`bench_ingest_host.py`](bench_ingest_host.py) | Internal helper for `bench_ingest_capacity_host.sh` (pause ingest, pool fallback, probes) |

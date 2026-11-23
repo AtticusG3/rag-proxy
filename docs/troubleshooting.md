@@ -1,6 +1,10 @@
+[Docs home](README.md) › Troubleshooting
+
 # Troubleshooting
 
-Common symptoms when operating rag_proxy. Start with [Getting started — Verify the stack](getting-started.md#verify-the-stack) if you have not already.
+> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+
+Common symptoms when operating rag_proxy. Start with [Getting started: Verify the stack](getting-started.md#verify-the-stack) if you have not already.
 
 ```mermaid
 flowchart TD
@@ -8,7 +12,7 @@ flowchart TD
   EMBED -->|no| FIXE["Fix EMBED_URL / Qwen embeddings API"]
   EMBED -->|yes| QD{"Qdrant collection\nhas points?"}
   QD -->|no| FIXQ["Index content via ingest\nor fix QDRANT_COLLECTION"]
-  QD -->|yes| TH{"Logs show\nno chunks above threshold?"}
+  QD -->|yes| TH{"DEBUG log shows\nRAG: no chunks?"}
   TH -->|yes| LOW["Lower SIMILARITY_THRESHOLD\nor rephrase query"]
   TH -->|no| GATE{"Cognitive mode +\nretrieval=skip in trace?"}
   GATE -->|yes| FORCE["Try X-RAG-Mode: force\nor tune gating flags"]
@@ -19,25 +23,25 @@ flowchart TD
 
 | Check | Action |
 | --- | --- |
-| Threshold too high | `LOG_LEVEL=DEBUG`; look for `no chunks above threshold` — lower `SIMILARITY_THRESHOLD` (e.g. `0.55`) |
-| Empty collection | `curl "$QDRANT_URL/collections/$QDRANT_COLLECTION"` — confirm points exist for the topic |
+| Threshold too high | `LOG_LEVEL=DEBUG`; look for `RAG: no chunks (retrieval=...)`, then lower `SIMILARITY_THRESHOLD` (e.g. `0.55`) |
+| Empty collection | `curl "$QDRANT_URL/collections/$QDRANT_COLLECTION"` and confirm points exist for the topic |
 | Wrong collection | Verify `QDRANT_COLLECTION` matches indexed data |
-| Gating skipped retrieval | Cognitive mode: `ENABLE_REQUEST_TRACE=true`; look for `retrieval=skip` — try `X-RAG-Mode: force` |
+| Gating skipped retrieval | Cognitive mode: `ENABLE_REQUEST_TRACE=true`; look for `retrieval=skip`, then try `X-RAG-Mode: force` |
 | Query mismatch | Rephrase; embed uses last **user** message only |
-| TurboVec hits with empty text | Proxy folds Qdrant dashed UUIDs onto bare MD5 hex before payload merge (`canonical_point_id`). On older builds without that fold, dense ids and Qdrant payloads miss — upgrade, or confirm ingest dual-write and TurboVec `*.ids.sqlite` match the collection |
+| TurboVec hits with empty text | Proxy folds Qdrant dashed UUIDs onto bare MD5 hex before payload merge (`canonical_point_id`). On older builds without that fold, dense ids and Qdrant payloads miss. Upgrade, or confirm ingest dual-write and TurboVec `*.ids.sqlite` match the collection |
 | TurboVec/BM25 counts lag Qdrant after bulk load | Dual-write missed older points, or collection was wiped without sidecar reindex | Settings **Migrate Qdrant → sidecars** (or `scripts/migrate_qdrant_sidecars.py`); already-synced sidecars skip. Then flip `DENSE_BACKEND=turbovec` only if TurboVec is primary |
 | Ingest queue crawls after every file | `INGEST_TURBOVEC_REINDEX=each` full-scrolls Qdrant per file | Set `idle` or `off`; use Migrate / `POST /reindex` for recovery |
-| Reindex running while ingest continues | Expected | TurboVec journals live `/add`/`/remove` during staged rebuild and replays before swap — no need to pause solely for reindex |
+| Reindex running while ingest continues | Expected | TurboVec journals live `/add`/`/remove` during staged rebuild and replays before swap. No need to pause solely for reindex |
 | Embed 500 / context overflow on long queries | Query embed shrinks to 1200 chars and retries without probing llama-swap `/running`. Lower `EMBED_MAX_CHARS` if the embed model context is smaller than your default |
 
 ## Never injects / RAG silent
 
 | Check | Action |
 | --- | --- |
-| Placeholder URL | Startup warning `QDRANT_URL still has placeholder` — fix `.env` |
-| Embed down | `curl -X POST "$EMBED_URL/v1/embeddings" ...` — see smoke test in getting started |
+| Placeholder URL | Startup warning `QDRANT_URL still has placeholder`. Fix `.env` |
+| Embed down | `curl -X POST "$EMBED_URL/v1/embeddings" ...`. See the smoke test in getting started |
 | Qdrant unreachable | `curl "$QDRANT_URL/collections/..."` from proxy host |
-| Fail-open masking errors | Chat still returns 200 — read WARNING lines in logs |
+| Fail-open masking errors | Chat still returns 200. Read WARNING lines in logs |
 
 ## Only some messages get RAG
 
@@ -45,9 +49,9 @@ Open WebUI "follow-up" / `### Task:` prompts may be skipped by design. Send a no
 
 ## Streaming broken or truncated
 
-Usually an upstream or model issue. Test the same `stream: true` request against `LLAMA_SWAP_URL` directly. Proxy relays SSE as-is.
+Usually an upstream or model issue. Test the same `stream: true` request against `LLAMA_SWAP_URL` directly. The proxy relays SSE as-is. It also streams ndjson and any chunked body with no `Content-Length` instead of buffering it; those non-SSE streams are not idle-reaped.
 
-After the first SSE byte, upstream streams are closed after `UPSTREAM_STREAM_ABANDON_SEC` with no relayed bytes — increase if clients pause consumption for long periods. Before the first byte the wait is `UPSTREAM_FIRST_BYTE_SEC` (default: `UPSTREAM_TIMEOUT_SEC`) so a cold llama-swap load is not cut off.
+After the first SSE byte, upstream streams are closed after `UPSTREAM_STREAM_ABANDON_SEC` with no relayed bytes. Increase it if clients pause consumption for long periods. Before the first byte the wait is `UPSTREAM_FIRST_BYTE_SEC` (default: `UPSTREAM_TIMEOUT_SEC`) so a cold model load is not cut off.
 
 Client cancel during a buffered (non-SSE) upstream read raises `CancelledError` (`BaseException`). Builds that close the upstream response in that path avoid leaking sockets into the shared pool; if `UPSTREAM_MAX_CONNECTIONS` appears exhausted after many aborted polls, confirm you are on that fix (`rag_proxy/app.py`).
 
@@ -64,21 +68,32 @@ The proxy strips `content-encoding` on relayed upstream responses because httpx 
 | Intent threshold | Lower `INTENT_CONFIDENCE_THRESHOLD` or disable `ENABLE_INTENT_ROUTER` temporarily |
 | Budget skips stages | Compare total `latency_ms` to `COGNITIVE_LATENCY_BUDGET_MS`; raise global budget or lower `STAGE_BUDGET_*` floors. For hung stages, raise `STAGE_TIMEOUT_*` / `STAGE_EXEC_TIMEOUT_MS` |
 
-See [COGNITIVE_RAG_PLAN.md — Failure modes](COGNITIVE_RAG_PLAN.md#failure-modes).
+See [COGNITIVE_RAG_PLAN.md: Failure modes](COGNITIVE_RAG_PLAN.md#failure-modes).
 
 ## MemGraphRAG index looks stale
 
 | Check | Action |
 | --- | --- |
-| Rebuilt index, old passages | Proxy caches `MemoryIndex` by SQLite mtime — restart `rag-proxy` after rebuild |
+| Rebuilt index, old passages | Proxy caches `MemoryIndex` keyed on the SQLite file's mtime, size and inode. Restart `rag-proxy` after rebuild |
 | Same file path, in-place edit | Touch or re-save the DB so mtime advances; or restart workers |
 | Multi-worker deploy | Each process has its own cache; all pick up changes after mtime change or restart |
 
-See [MemGraphRAG — Runtime index cache](memgraphrag.md#runtime-index-cache).
+See [MemGraphRAG: Runtime index cache](memgraphrag.md#runtime-index-cache).
 
 ## Request succeeds when RAG fails
 
-**Expected** — fail-open by design. RAG errors must not break upstream chat. Fix the underlying embed/Qdrant issue; do not expect HTTP 5xx from RAG alone.
+**Expected**: fail-open by design. RAG errors must not break upstream chat. Fix the underlying embed/Qdrant issue; do not expect HTTP 5xx from RAG alone.
+
+## Chat returns 502 or 504
+
+The upstream chat API (`LLAMA_SWAP_URL`) is down, refused the connection or did not answer in time. RAG has nothing to do with it.
+
+| Status | Body | Cause | Fix |
+| --- | --- | --- | --- |
+| `502` | `{"error": {"message": "upstream unreachable"}}` | Connection refused, reset or closed before headers | Check the upstream is running and `LLAMA_SWAP_URL` is right from the proxy host |
+| `504` | `{"error": {"message": "upstream timeout"}}` | No response headers within `UPSTREAM_TIMEOUT_SEC` | Check for a stuck or slow model load; raise `UPSTREAM_TIMEOUT_SEC` if cold loads are slow |
+
+The proxy logs a WARNING line `upstream unreachable: <url>` or `upstream timeout: <url>` for each one.
 
 ## systemd / startup
 
@@ -90,7 +105,7 @@ See [MemGraphRAG — Runtime index cache](memgraphrag.md#runtime-index-cache).
 
 ## Metrics 404
 
-Set `ENABLE_METRICS=true`. Hit `http://<proxy_host>:<PROXY_PORT>/metrics` — not a separate port.
+Set `ENABLE_METRICS=true`. Hit `http://<proxy_host>:<PROXY_PORT>/metrics`. It is not a separate port.
 
 ## No trace logs
 
@@ -98,7 +113,7 @@ Set `ENABLE_METRICS=true`. Hit `http://<proxy_host>:<PROXY_PORT>/metrics` — no
 
 ## Docker / sidecars
 
-Default `docker compose up` runs **rag-proxy only**. Chat, embeddings, and Qdrant must be reachable from the container via `docker/.env` (`LLAMA_SWAP_URL`, `EMBED_URL`, `QDRANT_URL`) — not `127.0.0.1` unless the service shares the container network namespace.
+Default `docker compose up` runs **rag-proxy only**. Chat, embeddings, and Qdrant must be reachable from the container via `docker/.env` (`LLAMA_SWAP_URL`, `EMBED_URL`, `QDRANT_URL`), not `127.0.0.1`, unless the service shares the container network namespace.
 
 | Symptom | Action |
 | --- | --- |
@@ -150,19 +165,19 @@ journalctl -u rag-proxy -f | grep -E 'RAG:|trace=|WARNING'
 | Flash: `<KEY> must not contain CR, LF, or NUL` | Value pasted into Settings includes a line break or null byte | Re-enter a single-line value and save again. Env files and SQLite are left unchanged on rejection (`validate_env_values` in `rag_admin/env_file.py`) |
 | Save appears to succeed but proxy unchanged | Saved a proxy/cognitive tab without restart | Restart rag-proxy (or **Restart proxy** when `RAG_PROXY_RESTART_CMD` is set) |
 | Migrate / MemGraph **Start** disabled with no live process | Admin restarted while SQLite still had `status=running` | Current builds call `reconcile_orphans()` on startup and mark dead rows `failed`; restart rag-admin or clear the stuck row, then Start again |
-| PDF ingest: password-protected / AES errors | Owner-encrypted "empty password" PDF, or missing `cryptography` | Install admin deps (`requirements-admin.txt` includes `cryptography` for pypdf AES). True user passwords cannot be opened — remove protection or skip the file |
+| PDF ingest: password-protected / AES errors | Owner-encrypted "empty password" PDF, or missing `cryptography` | Install admin deps (`requirements-admin.txt` includes `cryptography` for pypdf AES). True user passwords cannot be opened. Remove protection or skip the file |
 
 ## Ingest slow or stuck (rag-admin)
 
 | Symptom | Check | Action |
 | --- | --- | --- |
 | `status=203/EXEC` on rag-proxy/rag-admin | `ExecStart` python path or `WorkingDirectory` wrong | Run `bash scripts/install-systemd-units.sh` from repo root; verify `ls -l /opt/ai/venv/bin/python` or `$REPO/.venv/bin/python` |
-| Chunks not increasing | Open **Jobs** (live refresh) | If the page says it is waiting for embed/Qdrant, fix that endpoint — ingest will resume from the last chunk. If the file is `stalled` while endpoints are healthy, click Restart (this keeps existing chunks). |
-| Queue idle forever after a crash | Admin logs for `ingest file worker thread(s) missing` or a HuggingFace `PanicException` | HF tokenizers can raise a pyo3 `PanicException` (`BaseException`). Current builds catch it per file and `GET /api/ingest/status` (Jobs live refresh) calls `ensure_workers()` to respawn dead threads — open Jobs or hit status once; no service restart needed |
+| Chunks not increasing | Open **Jobs** (live refresh) | If the page says it is waiting for embed/Qdrant, fix that endpoint and ingest will resume from the last chunk. If the file is `stalled` while endpoints are healthy, click Restart (this keeps existing chunks). |
+| Queue idle forever after a crash | Admin logs for `ingest file worker thread(s) missing` or a HuggingFace `PanicException` | HF tokenizers can raise a pyo3 `PanicException` (`BaseException`). Current builds catch it per file and `GET /api/ingest/status` (Jobs live refresh) calls `ensure_workers()` to respawn dead threads. Open Jobs or hit status once; no service restart needed |
 | Very slow embed | Dashboard tuning panel | Raise `INGEST_EMBED_CONCURRENCY` and `INGEST_BATCH_SIZE`; use GPU embed for bulk |
-| Wrong embed host | `EMBED_URL` on admin host | Admin defaults differ from proxy if unset — set explicitly (Qwen `embed-pool` API, not a nomic `:8089` sidecar) |
+| Wrong embed host | `EMBED_URL` on admin host | Admin defaults differ from the proxy if unset. Set it explicitly (the `embed-pool` API, not the legacy `:8089` embed unit) |
 | Remote Qdrant latency | Upsert RTT to `QDRANT_URL` | Run admin near Qdrant or accept slower upserts |
-| End-of-run delay | `INGEST_SPARSE_REINDEX=idle` | Full BM25 rebuild when queue drains — set `off` during bulk |
+| End-of-run delay | `INGEST_SPARSE_REINDEX=idle` | Full BM25 rebuild when the queue drains. Set `off` during bulk |
 | Slow `systemctl stop rag-admin` | Shutdown used to run BM25 flush (up to 5 min) | Fixed in recent builds: shutdown skips flush; use **Rebuild BM25 now** if needed |
 | Pause seems ineffective | Pause only blocked new files; in-flight ZIM kept embedding | Pause now aborts at batch boundaries and re-queues the current file |
 
@@ -177,3 +192,21 @@ curl -s -b "rag_admin_session=..." "http://127.0.0.1:8087/api/ingest/status" | h
 ```
 
 See [Ingest and admin](ingest-and-admin.md).
+
+## See also
+
+- [Observability](observability.md): log lines, trace fields and metrics to check first.
+- [Getting started: Verify the stack](getting-started.md#verify-the-stack): the smoke checks, one hop at a time.
+- [Deployment](deployment.md): systemd and Docker set-up these fixes refer to.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Architecture](architecture.md)
+- [Cognitive RAG Proxy: Operator Reference](COGNITIVE_RAG_PLAN.md)
+- [Deployment](deployment.md)
+- [Headers and clients](headers-and-clients.md)
+- [Observability](observability.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+<!-- backlinks:end -->

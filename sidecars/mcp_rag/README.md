@@ -1,4 +1,8 @@
+[Docs home](../../docs/README.md) › MCP RAG sidecar
+
 # MCP RAG context server
+
+> **Type:** Reference · **Audience:** operators, integrators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
 
 Exposes curated KB retrieval and personal agent memory as MCP tools for Hermes, Cursor, OpenClaw, etc.
 

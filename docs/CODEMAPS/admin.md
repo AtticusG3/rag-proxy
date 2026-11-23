@@ -1,6 +1,9 @@
+[Docs home](../README.md) › [Codemaps](INDEX.md) › Admin codemap
+
 # Admin Codemap
 
-**Last Updated:** 2026-11-16
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-11-16 · **Owner:** @kevyn
+
 **Entry Points:** `python -m rag_admin`, `rag_admin/app.py` (`create_app`)
 
 ## Architecture
@@ -50,8 +53,16 @@ rag_admin FastAPI (:ADMIN_PORT, default 8087)
 5. Some ingest keys hot-reload in the worker (batch size, pool URLs, `EMBED_MODEL`, pause, reindex modes).
 6. Background jobs: **Migrate Qdrant → sidecars** (`scripts/migrate_qdrant_sidecars.py`) and MemGraph build; logs under `RAG_ADMIN_JOB_LOG_DIR`. On admin startup, `reconcile_orphans()` marks SQLite `running` rows whose process is gone as `failed` so Start/Stop work again after a restart.
 
-## Related Areas
+## See also
 
 - [ingest.md](ingest.md)
 - [Ingest and admin](../ingest-and-admin.md)
-- [Configuration](../configuration.md) — admin/ingest env tables
+- [Configuration](../configuration.md): admin/ingest env tables
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Codemaps](INDEX.md)
+- [Ingest Codemap](ingest.md)
+- [rag_proxy docs](../README.md)
+<!-- backlinks:end -->

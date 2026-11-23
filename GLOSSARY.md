@@ -94,7 +94,7 @@ Paged iteration over a Qdrant collection used to build a snapshot.
 _Avoid_: dump, export
 
 **Snapshot**:
-The on-disk artifacts (CSC matrix, metadata, params) a sidecar memory-maps at
+The on-disk artefacts (CSC matrix, metadata, params) a sidecar memory-maps at
 startup to serve search without a rebuild.
 _Avoid_: cache file, index dump
 

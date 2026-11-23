@@ -1,10 +1,14 @@
+[Docs home](README.md) › Headers and clients
+
 # Headers and clients
+
+> **Type:** Reference · **Audience:** client integrators, operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
 
 rag_proxy is a drop-in OpenAI-compatible proxy. Clients use the same API paths and credentials as your **upstream chat API**; only the **client base URL** changes to rag_proxy.
 
 ```mermaid
 flowchart LR
-  subgraph clients["Clients — unchanged API key and paths"]
+  subgraph clients["Clients: unchanged API key and paths"]
     OW[Open WebUI]
     CO[Continue / Cursor]
     SDK[curl / OpenAI SDK]
@@ -48,7 +52,7 @@ Use the same `Authorization` header (or lack thereof) that works against your up
 
 ## Internal token (`PROXY_INTERNAL_TOKEN`)
 
-Optional shared secret when the proxy listens on `0.0.0.0` (LAN or Tailscale). When `PROXY_INTERNAL_TOKEN` is set in `.env`, every request to the proxy — including passthrough routes and `GET /metrics` — must include:
+Optional shared secret when the proxy listens on `0.0.0.0` (LAN or Tailscale). When `PROXY_INTERNAL_TOKEN` is set in `.env`, every request to the proxy (including passthrough routes and `GET /metrics`) must include:
 
 | Header | Value |
 | --- | --- |
@@ -66,7 +70,7 @@ curl -s -X POST "http://127.0.0.1:8088/v1/chat/completions" \
   -d '{"model":"your-model","messages":[{"role":"user","content":"hello"}],"stream":false}'
 ```
 
-Open WebUI and other clients may not support custom headers on the connection profile — prefer network ACLs or a reverse proxy in that case. See [Deployment — Trust boundary](deployment.md#trust-boundary).
+Some chat UIs can't set custom headers on the connection profile. In that case, use network ACLs or a reverse proxy instead. See [Deployment: Trust boundary](deployment.md#trust-boundary).
 
 ## Which routes get RAG
 
@@ -74,9 +78,9 @@ Open WebUI and other clients may not support custom headers on the connection pr
 | --- | --- | --- |
 | `POST` | `/v1/chat/completions` | Yes |
 | `POST` | `/api/chat` | Yes |
-| * | `/v1/models`, `/v1/embeddings`, health, etc. | No — passthrough |
+| * | `/v1/models`, `/v1/embeddings`, health, etc. | No: passthrough |
 
-Streaming (`"stream": true`) is supported; the proxy relays SSE from the upstream unchanged.
+Streaming (`"stream": true`) is supported; the proxy relays SSE from the upstream unchanged. Non-SSE streams (ndjson, or any chunked body with no `Content-Length`) are streamed through too, not buffered.
 
 ## Per-request headers (cognitive mode)
 
@@ -86,7 +90,7 @@ Send on chat `POST` requests only. Header names are case-insensitive.
 | --- | --- | --- |
 | `X-RAG-Mode` | `off` | Skip all RAG for this request |
 | `X-RAG-Mode` | `force` | Always retrieve; bypass tier0/gating skip |
-| `X-RAG-Mode` | `auto` | Default pipeline behavior (omit header = auto) |
+| `X-RAG-Mode` | `auto` | Default pipeline behaviour (omit header = auto) |
 | `X-No-Cache` | `true` | Bypass embed cache when `ENABLE_EMBED_CACHE=true` |
 | `X-Conversation-Id` | string | Session key for rolling memory when `ENABLE_ROLLING_MEMORY=true` |
 | `X-Capture-Log` | `true` | Opt in to transcript capture when `ENABLE_TRANSCRIPT_CAPTURE=true` and `TRANSCRIPT_HEADER_OPT_IN=true` |
@@ -132,7 +136,7 @@ When `ENABLE_TRANSCRIPT_CAPTURE=true` and `TRANSCRIPT_HEADER_OPT_IN=true`, only 
 -H "X-Capture-Log: true"
 ```
 
-When `TRANSCRIPT_HEADER_OPT_IN=false` (default), capture does not require this header. See [Configuration — Transcript capture](configuration.md#transcript-capture).
+When `TRANSCRIPT_HEADER_OPT_IN=false` (default), capture does not require this header. See [Configuration: Transcript capture](configuration.md#transcript-capture).
 
 ## Legacy mode headers
 
@@ -152,3 +156,22 @@ rag_proxy does not validate API keys. Headers pass through to the upstream. If a
 | Streaming broken | Test same stream against upstream (`LLAMA_SWAP_URL`); proxy relays SSE as-is |
 
 More: [Troubleshooting](troubleshooting.md).
+
+## See also
+
+- [Getting started: Point your client](getting-started.md#point-your-client): the base URL change in context.
+- [Deployment: Trust boundary](deployment.md#trust-boundary): when to set `PROXY_INTERNAL_TOKEN`.
+- [Cognitive pipeline](cognitive-pipeline.md): what the per-request headers switch on and off.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Architecture](architecture.md)
+- [Cognitive pipeline](cognitive-pipeline.md)
+- [Configuration](configuration.md)
+- [Deployment](deployment.md)
+- [Getting started](getting-started.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+- [Troubleshooting](troubleshooting.md)
+<!-- backlinks:end -->

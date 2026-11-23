@@ -1,6 +1,9 @@
+[Docs home](../README.md) › [Codemaps](INDEX.md) › Sidecars codemap
+
 # Sidecars Codemap
 
-**Last Updated:** 2026-11-16
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-11-16 · **Owner:** @kevyn
+
 **Entry Points:** each `sidecars/*/app.py` (Docker `--profile cognitive` or systemd units; MCP standalone)
 
 ## Architecture
@@ -42,9 +45,17 @@ See [`sidecars/mcp_rag/README.md`](../../sidecars/mcp_rag/README.md).
 - Admin **Migrate Qdrant → sidecars** (or `scripts/migrate_qdrant_sidecars.py`) rebuilds TurboVec/BM25 from Qdrant when counts disagree; skips synced sidecars.
 - Admin can start/stop sidecars on demand (Linux + systemd) around ingest work.
 
-## Related Areas
+## See also
 
 - [proxy.md](proxy.md)
-- [Configuration — Sidecar services](../configuration.md#sidecar-services-optional)
-- [Configuration — TurboVec rollout](../configuration.md#turbovec-rollout-cut-qdrant-ram)
+- [Configuration: Sidecar services](../configuration.md#sidecar-services-optional)
+- [Configuration: TurboVec rollout](../configuration.md#turbovec-rollout-cut-qdrant-ram)
 - [docker/README.md](../../docker/README.md)
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Codemaps](INDEX.md)
+- [Proxy Codemap](proxy.md)
+- [rag_proxy docs](../README.md)
+<!-- backlinks:end -->

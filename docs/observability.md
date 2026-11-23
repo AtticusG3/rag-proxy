@@ -1,4 +1,8 @@
+[Docs home](README.md) › Observability
+
 # Observability
+
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
 
 Logs, request traces, and optional Prometheus-style counters on the main proxy port.
 
@@ -9,20 +13,20 @@ Logs, request traces, and optional Prometheus-style counters on the main proxy p
 Text format example:
 
 ```text
-trace=a1b2c3d4e5f6 tier=tier2_retrieval intent=infra retrieval=full chunks=3 latency_ms={'tier0': 1.2, 'retrieve': 89.4, ...} stages=tier0,intent,gating,retrieve,context
+trace=a1b2c3d4e5f6 tier=tier2_retrieval intent=infra_debug retrieval=full chunks=3 latency_ms={'tier0': 1.2, 'retrieve': 89.4, ...} stages=intent:infra_debug:0.80,retrieve:5,inject:3
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `trace` | Correlation id — grep one request end-to-end |
+| `trace` | Correlation id. Grep it to follow one request end-to-end |
 | `tier` | Highest pipeline tier reached |
-| `intent` | Classified intent label |
+| `intent` | Classified intent label (for example `infra_debug`) |
 | `retrieval` | `skip`, `light`, or `full` |
 | `chunks` | Count injected into system message |
-| `stages` | Stages that actually ran (disabled/budget-skipped omitted) |
+| `stages` | Comma-separated stage markers such as `retrieve:5`, `inject:3`, `rerank:ok` or `intent:<label>:<confidence>`. Only stages that record a marker appear, so skipped or disabled stages are missing |
 | `latency_ms` | Per-stage milliseconds |
 
-Legacy mode (`ENABLE_COGNITIVE_PIPELINE=false`) uses the same `trace=` summary format; `stages` is typically `retrieve,context` and `intent` stays `unknown`.
+Legacy mode (`ENABLE_COGNITIVE_PIPELINE=false`) uses the same `trace=` summary format; `stages` is typically `retrieve:<hits>,inject:<chunks>` and `intent` stays `unknown`.
 
 ### JSON logs
 
@@ -42,8 +46,8 @@ Other legacy lines:
 
 | Line | Meaning |
 | --- | --- |
-| `RAG: no chunks above threshold=...` | Search ran; nothing above `SIMILARITY_THRESHOLD` |
-| `RAG: skipped retrieval` | Gating or tier0 skipped embed/Qdrant (cognitive) |
+| `RAG: no chunks (retrieval=...) \| threshold=...` | Search ran; nothing above `SIMILARITY_THRESHOLD`. Logged at DEBUG |
+| `RAG: skipped retrieval (tier=...)` | Gating or tier0 skipped embed/Qdrant (cognitive). Logged at DEBUG |
 
 Implementation: `observability.log_rag_request()` and `log_pipeline_summary()`.
 
@@ -94,10 +98,25 @@ When metrics are disabled, `GET /metrics` returns `404` with body `metrics disab
 
 ## Fail-open and warnings
 
-RAG failures log at WARNING and do not change HTTP status. If chat works but traces show `chunks=0`, check WARNING lines for embed/Qdrant errors and run [Getting started — Verify the stack](getting-started.md#verify-the-stack).
+RAG failures log at WARNING and do not change HTTP status. If chat works but traces show `chunks=0`, check WARNING lines for embed/Qdrant errors and run [Getting started: Verify the stack](getting-started.md#verify-the-stack).
 
-## Related docs
+## See also
 
-- Cognitive trace field reference: [COGNITIVE_RAG_PLAN.md — Reading logs](COGNITIVE_RAG_PLAN.md#reading-logs-and-traces)
-- Config flags: [Configuration — Observability](configuration.md#observability)
+- Cognitive trace field reference: [COGNITIVE_RAG_PLAN.md: Reading logs](COGNITIVE_RAG_PLAN.md#reading-logs-and-traces)
+- Config flags: [Configuration: Observability](configuration.md#observability)
 - Symptom table: [Troubleshooting](troubleshooting.md)
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Architecture](architecture.md)
+- [Cognitive pipeline](cognitive-pipeline.md)
+- [Cognitive RAG Proxy: Operator Reference](COGNITIVE_RAG_PLAN.md)
+- [Configuration](configuration.md)
+- [Getting started](getting-started.md)
+- [MemGraphRAG operator guide](memgraphrag.md)
+- [Performance tuning](performance.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+- [Troubleshooting](troubleshooting.md)
+<!-- backlinks:end -->

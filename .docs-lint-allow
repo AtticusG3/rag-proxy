@@ -1,0 +1,3 @@
+# Words docs_lint.py should accept in this repo.
+# catalog: the rag_admin feature and module name (rag_admin/catalog, "Catalog sources" in the UI).
+catalog

@@ -1,4 +1,8 @@
+[Docs home](README.md) › Architecture
+
 # Architecture
+
+> **Type:** Explanation · **Audience:** operators, developers · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
 
 rag_proxy sits between OpenAI-compatible **clients** and any OpenAI-compatible **upstream chat API** (`LLAMA_SWAP_URL`). It optionally augments chat requests with retrieved knowledge, then forwards the (possibly modified) body upstream. [llama-swap](https://github.com/mostlygeek/llama-swap) is a common homelab upstream; the same proxy works with llama-server, vLLM, OpenRouter, OpenAI, and other `/v1` providers.
 
@@ -22,7 +26,7 @@ Non-chat routes (`GET /v1/models`, upstream embedding routes, health checks) are
 
 ## Legacy mode (default)
 
-`ENABLE_COGNITIVE_PIPELINE=false` — every chat request with a user message runs embed → dense search (Qdrant, or TurboVec + Qdrant payload fetch when `DENSE_BACKEND=turbovec`) → inject.
+With `ENABLE_COGNITIVE_PIPELINE=false`, every chat request with a user message runs embed → dense search (Qdrant, or TurboVec + Qdrant payload fetch when `DENSE_BACKEND=turbovec`) → inject.
 
 ```mermaid
 sequenceDiagram
@@ -52,19 +56,19 @@ Stages: `retrieve` → `context` (see `build_legacy_pipeline_stages()` in `pipel
 flowchart TD
   IN([Chat POST]) --> T0
 
-  subgraph tier0["Tier 0 — 1-15 ms"]
+  subgraph tier0["Tier 0: 1-15 ms"]
     T0[tier0 heuristics]
   end
 
-  subgraph tier1["Tier 1 — 20-100 ms"]
+  subgraph tier1["Tier 1: 20-100 ms"]
     T0 --> intent --> gating --> routing
   end
 
-  subgraph tier2["Tier 2 — 100-500 ms"]
+  subgraph tier2["Tier 2: 100-500 ms"]
     routing --> rewrite --> retrieve --> rerank
   end
 
-  subgraph tier3["Tier 3 — 1-3 s"]
+  subgraph tier3["Tier 3: 1-3 s"]
     rerank --> graph --> memgraphrag --> tools --> memory
   end
 
@@ -109,14 +113,14 @@ Retrieval skip/light/full decisions: `retrieval_policy.py`. Rollout: [Cognitive 
 
 | Service | Env | When needed |
 | --- | --- | --- |
-| Upstream chat API | `LLAMA_SWAP_URL` | Always — any OpenAI-compatible base URL |
-| Embeddings API | `EMBED_URL` | Always (for RAG) — Qwen3 via llama-swap `embed-pool` or any OpenAI-compatible embeddings host |
-| Qdrant | `QDRANT_URL`, `QDRANT_COLLECTION` | Always (for RAG) — payloads always; ANN when `DENSE_BACKEND=qdrant` |
-| TurboVec dense | `TURBOVEC_URL`, `DENSE_BACKEND=turbovec` | Optional dense ANN to cut Qdrant RAM — [Configuration — TurboVec](configuration.md#turbovec-rollout-cut-qdrant-ram) |
-| Sparse BM25 | `SPARSE_INDEX_URL` | `ENABLE_HYBRID_RETRIEVAL=true` — sidecar mmaps the index from `SPARSE_INDEX_PATH` when set |
+| Upstream chat API | `LLAMA_SWAP_URL` | Always. Any `/v1`-compatible chat base URL |
+| Embeddings API | `EMBED_URL` | Always (for RAG). The `embed-pool` model on the model router, or any `/v1/embeddings` host |
+| Qdrant | `QDRANT_URL`, `QDRANT_COLLECTION` | Always (for RAG). Payloads always; ANN when `DENSE_BACKEND=qdrant` |
+| TurboVec dense | `TURBOVEC_URL`, `DENSE_BACKEND=turbovec` | Optional dense ANN to cut Qdrant RAM. See [Configuration: TurboVec](configuration.md#turbovec-rollout-cut-qdrant-ram) |
+| Sparse BM25 | `SPARSE_INDEX_URL` | `ENABLE_HYBRID_RETRIEVAL=true`. The sidecar mmaps the index from `SPARSE_INDEX_PATH` when set |
 | Reranker | `RERANKER_URL` | `ENABLE_RERANKER=true` |
 | Graph SQLite | `GRAPH_DB_PATH` | `ENABLE_GRAPH_LOOKUP=true` |
-| MemGraphRAG SQLite | `MEMGRAPHRAG_DB_PATH` | `ENABLE_MEMGRAPHRAG=true` — [build guide](memgraphrag.md) |
+| MemGraphRAG SQLite | `MEMGRAPHRAG_DB_PATH` | `ENABLE_MEMGRAPHRAG=true`. See the [build guide](memgraphrag.md) |
 | Memory SQLite | `MEMORY_DB_PATH` | `ENABLE_ROLLING_MEMORY=true` |
 
 ```mermaid
@@ -139,8 +143,8 @@ If you do not own the Qdrant collection, coordinate schema and payload fields wi
 
 - **Auth-transparent**: API keys and `Authorization` headers pass through unchanged. The upstream validates credentials.
 - **Chat paths only**: RAG runs on `POST` to `v1/chat/completions` or `api/chat` (`CHAT_PATHS` in `config.py`).
-- **Proxy-native routes**: `GET /metrics` (when `ENABLE_METRICS=true`) and `GET /debug` are handled by rag_proxy, not forwarded. Both honor `PROXY_INTERNAL_TOKEN` when set.
-- **Request hop-by-hop strip**: Outbound upstream requests drop `host`, `content-length`, `transfer-encoding`, `connection`, and `x-internal-token`. `X-Internal-Token` authenticates only to the proxy and is never forwarded, even when `PROXY_INTERNAL_TOKEN` is empty. Details: [Headers and clients — Internal token](headers-and-clients.md#internal-token-proxy_internal_token).
+- **Proxy-native routes**: `GET /metrics` (when `ENABLE_METRICS=true`) and `GET /debug` are handled by rag_proxy, not forwarded. Both honour `PROXY_INTERNAL_TOKEN` when set.
+- **Request hop-by-hop strip**: Outbound upstream requests drop `host`, `content-length`, `transfer-encoding`, `connection`, and the proxy-only headers (`x-internal-token`, `x-rag-mode`, `x-no-cache`, `x-conversation-id`, `x-capture-log`). `X-Internal-Token` authenticates only to the proxy and is never forwarded, even when `PROXY_INTERNAL_TOKEN` is empty. Details: [Headers and clients: Internal token](headers-and-clients.md#internal-token-proxy_internal_token).
 - **Hop-by-hop / decoded bodies**: Relayed responses drop `transfer-encoding`, `content-length`, and `content-encoding`. httpx auto-decodes gzip/deflate/br/zstd before relay; keeping `content-encoding` would make browsers try to decompress already-plaintext bytes (`net::ERR_CONTENT_DECODING_FAILED`, e.g. llama-server web UI assets).
 - **Streaming**: SSE from the upstream is relayed as-is. Before the first byte the janitor waits `UPSTREAM_FIRST_BYTE_SEC` (default: the upstream timeout) so a cold model load is not treated as idle. After the first byte, streams with no relay activity for `UPSTREAM_STREAM_ABANDON_SEC` are closed. Non-SSE streamed bodies (for example the model-router log tail, which sends no heartbeat) are not idle-reaped and are not subject to the read timeout; they end when the client disconnects or the upstream closes.
 
@@ -163,6 +167,8 @@ flowchart TD
 
 Clients should not expect HTTP 5xx solely because RAG failed. Verify retrieval via logs and [Observability](observability.md).
 
+The upstream itself is different. If `LLAMA_SWAP_URL` refuses the connection or sends no headers within `UPSTREAM_TIMEOUT_SEC`, the proxy returns `502` (`upstream unreachable`) or `504` (`upstream timeout`) as a JSON error and logs a WARNING. See [Troubleshooting: Chat returns 502 or 504](troubleshooting.md#chat-returns-502-or-504).
+
 ## Context injection
 
 Retrieved chunk text is taken from Qdrant payload fields (in order): `text`, `content`, `chunk`, `document`, `page_content`.
@@ -174,3 +180,21 @@ Chunks are prepended to the existing system message or inserted as a new system 
 ## Repository map (developer)
 
 See [AGENTS.md](../AGENTS.md) for the full path table used by contributors and agents. Module-oriented maps: [CODEMAPS](CODEMAPS/INDEX.md).
+
+## See also
+
+- [Configuration](configuration.md): every env var the components read.
+- [Cognitive pipeline](cognitive-pipeline.md): what each optional stage does and how to roll it out.
+- [Codemaps](CODEMAPS/INDEX.md): the module-level map behind this page.
+- [ADR 0001](adr/0001-sparse-sidecar-snapshot-serving.md): why the sparse sidecar serves from a snapshot.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Codemaps](CODEMAPS/INDEX.md)
+- [Ingest and admin](ingest-and-admin.md)
+- [MemGraphRAG operator guide](memgraphrag.md)
+- [Proxy Codemap](CODEMAPS/proxy.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+<!-- backlinks:end -->

@@ -1,6 +1,10 @@
+[Docs home](README.md) › Configuration
+
 # Configuration
 
-All settings load from environment variables (`.env` or systemd `EnvironmentFile`). Defaults live in `rag_proxy/config.py`; [.env.example](../.env.example) is the bare-metal template; [docker/.env.example](../docker/.env.example) is the Docker / split-host template (Qwen `embed-pool`, remote URLs).
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+
+All settings load from environment variables. The proxy does not read `.env` by itself: export it in your shell (`set -a; . ./.env; set +a`), use systemd `EnvironmentFile`, or use Docker compose `env_file`. Defaults live in `rag_proxy/config.py`; [.env.example](../.env.example) is the bare-metal template; [docker/.env.example](../docker/.env.example) is the Docker / split-host template (`embed-pool`, remote URLs).
 
 Restart the proxy after changing `.env`.
 
@@ -13,7 +17,7 @@ Restart the proxy after changing `.env`.
 | `LLAMA_SWAP_URL` | `http://127.0.0.1:8080` | Upstream OpenAI-compatible chat API base URL (historical name; not limited to llama-swap). Examples: llama-swap, llama-server, vLLM, OpenRouter, OpenAI |
 | `EMBED_URL` | `http://127.0.0.1:8089` | OpenAI-compatible embeddings base. **Typical prod:** llama-swap or remote Qwen API (e.g. `:8081`). Legacy: nomic systemd `:8089` |
 | `EMBED_MODEL` | `nomic-embed-text-v1.5` | Model id for `/v1/embeddings`. **Typical prod:** `embed-pool` (qwen3-embedding-4b, 2560-d on llama-swap) |
-| `QDRANT_URL` | `http://192.168.1.36:6333` | Qdrant HTTP API |
+| `QDRANT_URL` | Proxy: a private-LAN address hard-coded in `rag_proxy/config.py`. Admin and ingest: `http://127.0.0.1:6333` | Qdrant HTTP API. The two defaults differ, so always set it explicitly |
 | `QDRANT_COLLECTION` | `nomad_knowledge_base` | Collection name |
 | `QDRANT_VECTOR_SIZE` | `768` | Dense vector width when creating collections (`2560` for full qwen3-embedding-4b) |
 | `TOP_K` | `5` | Max chunks to retrieve |
@@ -28,9 +32,9 @@ Restart the proxy after changing `.env`.
 
 Prefer serving embeddings through llama-swap (`embed-pool` → `qwen3-embedding-4b`, **2560-d**) instead of dedicated `nomic-embed*` units:
 
-1. Point `EMBED_URL` at llama-swap (e.g. `http://127.0.0.1:8081` on Buster — not the Hermes gateway on `:8080`).
+1. Point `EMBED_URL` at the model router's embed port (for example `http://127.0.0.1:8081` on the GPU host, not the chat gateway on `:8080`).
 2. Set `EMBED_MODEL=embed-pool`, `EMBED_ON_DEMAND=false`, `QDRANT_VECTOR_SIZE=2560`.
-3. Build a **new** collection (e.g. `nomad_knowledge_base_qwen3`); re-ingest — nomic 768-d and Qwen 2560-d are not interchangeable.
+3. Build a **new** collection (for example `knowledge_base_v2`) and re-ingest. 768-d and 2560-d vectors are not interchangeable.
 4. Flip `QDRANT_COLLECTION` after validation; keep the old collection read-only until confident.
 5. Clear `INGEST_EMBED_URLS` / disable nomic systemd units on the host.
 
@@ -92,9 +96,9 @@ Shared `httpx.AsyncClient` pools: one for the chat upstream, separate pools for 
 | `PROXY_INTERNAL_TOKEN` | *(empty)* | When set, require `X-Internal-Token` header on all proxy routes and `GET /metrics` |
 | `SIDECAR_TOKEN` | *(empty)* | When set, sidecars require `X-Internal-Token` on their work-doing routes (rerank `/rerank`; sparse/TurboVec `/reindex`; TurboVec `/add` `/remove` `/save`) |
 
-Default empty = no change (open proxy, same as before). Use when `PROXY_HOST=0.0.0.0` exposes the proxy on LAN or Tailscale — see [Deployment — Trust boundary](deployment.md#trust-boundary).
+Default empty = no change (open proxy, same as before). Use when `PROXY_HOST=0.0.0.0` exposes the proxy on LAN or Tailscale. See [Deployment: Trust boundary](deployment.md#trust-boundary).
 
-`SIDECAR_TOKEN` is opt-in and separate from `PROXY_INTERNAL_TOKEN`. Unset = no check (behaves exactly as before). Set = missing or wrong header is rejected `401` before any work, on the work-doing routes only; read-only routes (`/health`, `/search`) are unchanged. Set the same value on each sidecar and let every client that calls those routes (proxy, ingest worker, admin, migrate script) read it from its own environment — see [Deployment — Sidecars](deployment.md#sidecars).
+`SIDECAR_TOKEN` is opt-in and separate from `PROXY_INTERNAL_TOKEN`. Unset = no check (behaves exactly as before). Set = missing or wrong header is rejected `401` before any work, on the work-doing routes only; read-only routes (`/health`, `/search`) are unchanged. Set the same value on each sidecar and let every client that calls those routes (proxy, ingest worker, admin, migrate script) read it from its own environment. See [Deployment: Sidecars](deployment.md#sidecars).
 
 ## Cognitive pipeline master and stages
 
@@ -170,7 +174,7 @@ Inject budget rule: RAG gets `CONTEXT_BUDGET_RATIO` of the window, capped by the
 | `RECENCY_WEIGHT` | `0.1` | Recency boost on hits |
 | `RERANKER_URL` | `http://127.0.0.1:8095` | Rerank base URL (cognitive sidecar, or llama-swap when `RERANK_API=openai`) |
 | `RERANK_API` | `sidecar` | `sidecar` = `POST /rerank` pairs/indices; `openai` = `POST /v1/rerank` (llama-swap / llama-server) |
-| `RERANK_MODEL` | `reranker-pool` | **Two meanings.** Proxy (`rag_proxy/config.py`): OpenAI-compatible model id when `RERANK_API=openai` (e.g. `reranker-pool`). Sidecar (`sidecars/rerank/app.py`): HuggingFace model name at process start (default `BAAI/bge-reranker-base`). Do not put `reranker-pool` in the sidecar unit/compose env — that breaks HF load. Proxy sidecar mode ignores this var in the POST body |
+| `RERANK_MODEL` | `reranker-pool` | **Two meanings.** Proxy (`rag_proxy/config.py`): remote model id when `RERANK_API` selects the remote API mode (for example `reranker-pool`). Sidecar (`sidecars/rerank/app.py`): HuggingFace model name loaded at process start (the sidecar has its own default). Do not put `reranker-pool` in the sidecar unit or compose env, because that breaks the HF load. Proxy sidecar mode ignores this var in the POST body |
 | `RERANK_TOP_K` | `5` | Chunks after rerank |
 | `RERANK_TIMEOUT_MS` | `200` | Rerank entrance-gate minimum (ms of cognitive budget that must remain) |
 | `RERANK_STAGE_TIMEOUT_MS` | `5000` | Rerank stage hard exec cap |
@@ -179,7 +183,7 @@ Inject budget rule: RAG gets `CONTEXT_BUDGET_RATIO` of the window, capped by the
 
 1. Run `turbovec-sidecar` / Docker `turbovec-index`; set `TURBOVEC_URL` (ingest dual-writes vectors).
 2. Keep `DENSE_BACKEND=qdrant` until the sidecar is healthy; `POST /reindex` to rebuild from Qdrant if needed.
-3. Flip `DENSE_BACKEND=turbovec`. Retune `SIMILARITY_THRESHOLD` — TurboQuant scores are not identical to Qdrant cosine.
+3. Flip `DENSE_BACKEND=turbovec`. Retune `SIMILARITY_THRESHOLD`, because TurboQuant scores are not identical to Qdrant cosine.
 4. Set `QDRANT_VECTORS_ON_DISK=true` so new collections mmap float32. For an existing collection, PATCH without recreate (Qdrant rebuilds segments in the background; status goes `yellow` until green):
 
 ```bash
@@ -190,7 +194,7 @@ curl -X PATCH "$QDRANT_URL/collections/$QDRANT_COLLECTION" \
 
 TurboVec remains the live ANN index; Qdrant is then payload (+ vector source for `/reindex`).
 
-**Sidecar search:** `POST /search` runs top-k ANN first; `score_threshold` (and proxy `SIMILARITY_THRESHOLD`) filter hits *after* that shortlist — you may get fewer than `limit` results.
+**Sidecar search:** `POST /search` runs top-k ANN first; `score_threshold` (and proxy `SIMILARITY_THRESHOLD`) filter hits *after* that shortlist, so you may get fewer than `limit` results.
 
 **Id mapping:** ingest upserts use 32-char MD5 hex Qdrant ids. The sidecar maps the first 16 hex digits to TurboQuant uint64 keys and stores the full hex in SQLite (`*.ids.sqlite` beside the `.tvim` file). Qdrant scroll/retrieve often echoes the same point as a dashed UUID; the proxy folds dashed UUIDs onto bare hex before hybrid fusion and payload merge so TurboVec hits keep their chunk text.
 
@@ -198,7 +202,7 @@ TurboVec remains the live ANN index; Qdrant is then payload (+ vector source for
 
 **Staged rebuild + live dual-write:** during `POST /reindex`, TurboVec builds a staged index and journals concurrent `/add` / `/remove` calls (`TurboRebuild.record_add` / `record_remove`), then replays the journal under the owner lock before swap (`commit`). Concurrent ingest during a rebuild is therefore safe; you do not need to pause the queue just because a reindex is running.
 
-**`INGEST_TURBOVEC_REINDEX`:** keep `idle` (or `off`) at corpus scale. `each` triggers a full Qdrant scroll after every file (~10+ min on large collections) and is recovery-only — dual-write is the steady-state path. Prefer Settings **Migrate Qdrant → sidecars** (or `scripts/migrate_qdrant_sidecars.py`) for a one-shot catch-up.
+**`INGEST_TURBOVEC_REINDEX`:** keep `idle` (or `off`) at corpus scale. `each` triggers a full Qdrant scroll after every file (~10+ min on large collections) and is recovery-only. Dual-write is the steady-state path. Prefer Settings **Migrate Qdrant → sidecars** (or `scripts/migrate_qdrant_sidecars.py`) for a one-shot catch-up.
 
 **After Qdrant collection clear:** dropping or clearing the Qdrant collection does not empty TurboVec. Run `POST /reindex` on the sidecar (or wipe `TURBOVEC_INDEX_PATH` and its `.ids.sqlite`) before serving with `DENSE_BACKEND=turbovec`.
 
@@ -274,7 +278,7 @@ Details: [Observability](observability.md).
 
 ## RAG admin and ingest (optional)
 
-Used by `rag_admin/` and `ingest/` — separate from the proxy. Not required for proxy-only deploys.
+Used by `rag_admin/` and `ingest/`, which are separate from the proxy. Not required for proxy-only deploys.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -289,9 +293,9 @@ Used by `rag_admin/` and `ingest/` — separate from the proxy. Not required for
 | `ADMIN_LOGIN_MAX_ATTEMPTS` | `5` | Failed logins per client IP before lockout |
 | `ADMIN_LOGIN_LOCKOUT_MINUTES` | `15` | Lockout window for failed logins (HTTP 429) |
 | `ADMIN_TRUSTED_PROXIES` | *(empty)* | Comma-separated IPs/CIDRs allowed to set forwarding headers. Set this to your reverse proxy or tunnel address if admin sits behind one. If it is empty, all clients share the proxy's address for rate limiting. |
-| `ADMIN_ALLOW_INSECURE_DEFAULTS` | — | Set `true` for local dev only |
+| `ADMIN_ALLOW_INSECURE_DEFAULTS` | none | Set `true` for local dev only |
 
-**Session cookies (Track D):** Login creates a row in `admin_sessions` (same SQLite as `ADMIN_DB_PATH`). The cookie value is `session_id.exp.hmac` where `hmac` signs `session_id.exp` with `ADMIN_SESSION_SECRET`. Logout sets `revoked_at` on the row. Auth checks HMAC, expiry, and that the row exists and is not revoked. **Upgrading invalidates** old static `authenticated` cookies — users must log in again.
+**Session cookies (Track D):** Login creates a row in `admin_sessions` (same SQLite as `ADMIN_DB_PATH`). The cookie value is `session_id.exp.hmac` where `hmac` signs `session_id.exp` with `ADMIN_SESSION_SECRET`. Logout sets `revoked_at` on the row. Auth checks HMAC, expiry, and that the row exists and is not revoked. **Upgrading invalidates** old static `authenticated` cookies, so users must log in again.
 
 **Login rate limit:** Per client IP. When `ADMIN_TRUSTED_PROXIES` is set and the TCP peer is inside one of those IPs/CIDRs, the key is `CF-Connecting-IP` when present, else the first hop of `X-Forwarded-For`; otherwise the peer address is used and forwarding headers are ignored, so they cannot be spoofed to dodge the limit. The forwarded value is used only if it parses as an IP address; blank or invalid values fall back to the next source and finally the peer. The trusted proxy must overwrite (not append to) these headers. After `ADMIN_LOGIN_MAX_ATTEMPTS` failures within `ADMIN_LOGIN_LOCKOUT_MINUTES`, `POST /login` returns HTTP 429 until the window elapses. Successful login clears the counter for that IP.
 
@@ -337,6 +341,9 @@ Used by `rag_admin/` and `ingest/` — separate from the proxy. Not required for
 | `SIDECAR_STARTUP_TIMEOUT_SEC` | `600` | Max wait for the sparse sidecar to become healthy after on-demand start |
 | `SIDECAR_RERANK_STARTUP_TIMEOUT_SEC` | `180` | Max wait for the rerank sidecar health after on-demand start |
 | `SIDECAR_LIFECYCLE_POLL_SEC` | `20` | Admin sidecar guard poll interval |
+| `SIDECAR_SYSTEMCTL` | a wrapper under `/opt/ai/bin/` (see `ingest/sidecar_lifecycle.py`) | `sudo -n` wrapper the guard uses for start/stop when it is not root. Falls back to `sudo -n systemctl` if the file is missing |
+| `SIDECAR_RERANK_DURING_INGEST` | `true` | Keep the rerank sidecar running during ingest. Set `false` to let the guard stop it for bulk runs |
+| `RAG_ADMIN_ENV_EXAMPLE_FILE` | repo `.env.example` | Env template the Settings UI falls back to for values not set in either env file |
 | `SPARSE_SIDECAR_UNIT` | `sparse-sidecar.service` | systemd unit the sidecar guard starts/stops for BM25 |
 | `RERANK_SIDECAR_UNIT` | `rerank-sidecar.service` | systemd unit the sidecar guard starts for rerank |
 | `TURBOVEC_SIDECAR_UNIT` | `turbovec-sidecar.service` | systemd unit ensured up during ingest (not stopped; dual-write) |
@@ -350,15 +357,19 @@ Not loaded by `rag_proxy/config.py`. Set in Docker compose or sidecar unit env.
 | Service | Key vars | Default bind |
 | --- | --- | --- |
 | Rerank (`sidecars/rerank/`) | `RERANK_MODEL` (HF id, default `BAAI/bge-reranker-base`), `RERANK_HOST`, `RERANK_PORT` | `8095` |
-| Sparse BM25 (`sidecars/sparse/`) | `SPARSE_HOST`, `SPARSE_PORT`, `SPARSE_REFRESH_SEC`, `SPARSE_INITIAL_RETRY_SEC`, `SPARSE_RETRY_MAX_SEC`, `SPARSE_SCROLL_BATCH`, `SPARSE_MAX_POINTS`, `SPARSE_INDEX_PATH`, `SPARSE_MMAP`, `SPARSE_N_THREADS` | `8096` |
+| Sparse BM25 (`sidecars/sparse/`) | `SPARSE_HOST`, `SPARSE_PORT`, `SPARSE_REFRESH_SEC`, `SPARSE_INITIAL_RETRY_SEC`, `SPARSE_RETRY_MAX_SEC`, `SPARSE_SCROLL_BATCH`, `SPARSE_MAX_POINTS`, `SPARSE_INDEX_PATH`, `SPARSE_MMAP`, `SPARSE_N_THREADS`, `QDRANT_URL` (default `http://qdrant:6333`), `QDRANT_COLLECTION` | `8096` |
 | MCP RAG (`sidecars/mcp_rag/`) | `MCP_HOST`, `MCP_PORT`, `MCP_TRANSPORT`, `MCP_RAG_USER_AGENT`, `MCP_PERSONAL_STORE_PATH` | `9001` |
-| TurboVec dense (`sidecars/turbovec/`) | `TURBOVEC_HOST`, `TURBOVEC_PORT`, `TURBOVEC_DIM`, `TURBOVEC_BIT_WIDTH`, `TURBOVEC_INDEX_PATH`, `TURBOVEC_SCROLL_BATCH`, `TURBOVEC_AUTO_SAVE` | `8097` |
+| TurboVec dense (`sidecars/turbovec/`) | `TURBOVEC_HOST`, `TURBOVEC_PORT`, `TURBOVEC_DIM`, `TURBOVEC_BIT_WIDTH`, `TURBOVEC_INDEX_PATH`, `TURBOVEC_SCROLL_BATCH`, `TURBOVEC_AUTO_SAVE`, `QDRANT_URL` (default `http://qdrant:6333`), `QDRANT_COLLECTION` | `8097` |
+
+### TurboVec tuning
 
 TurboVec `TURBOVEC_AUTO_SAVE` defaults to `true` (save after each mutating request). Set `false` during bulk ingest dual-write; finish with `POST /save`. See [TurboVec rollout](#turbovec-rollout-cut-qdrant-ram).
 
+### Sparse BM25 tuning
+
 Sparse `SPARSE_N_THREADS` defaults to `0` (all CPUs). Regex tokenize fans out on that pool and runs while Qdrant pages are still scrolling, so a rebuild is not a single-thread tail after the fetch. Search is one query at a time and does not use the pool. Set a lower number if a rebuild should leave cores for llama-server.
 
-Sparse `SPARSE_MAX_POINTS` defaults to `0` (index the whole collection). A full rebuild still materialises the BM25 CSC on the heap (measured ~6.3 KB/doc: 1.5M docs peak near 12.8 GB). Set `SPARSE_INDEX_PATH` (default in the shipped unit: `/var/lib/rag_proxy/sparse`) so that after finalize the sidecar writes the CSC + jsonl corpus to NVMe and reopens both with `numpy`/`jsonl` mmap (`SPARSE_MMAP=true`). Steady-state RSS then tracks the working set rather than the whole inverted index plus document text, and a restart loads the snapshot instead of scrolling Qdrant. Empty `SPARSE_INDEX_PATH` keeps the old heap-only behaviour. Cap `SPARSE_MAX_POINTS` only on memory-constrained hosts; `GET /health` reports `truncated: true` when the cap is hiding part of the corpus, plus `mmap` / `persist_dir` when a snapshot is live. Every `SPARSE_REFRESH_SEC` tick rebuilds from scratch (~12 min at 1.5M docs), so keep that interval long — the shipped unit uses 6 h. It is only a safety net, because the ingest worker already reindexes on idle via `INGEST_SPARSE_REINDEX`.
+Sparse `SPARSE_MAX_POINTS` defaults to `0` (index the whole collection). A full rebuild still materialises the BM25 CSC on the heap (measured ~6.3 KB/doc, so 1.5M docs peak near 12.8 GB). Set `SPARSE_INDEX_PATH` (default in the shipped unit: `/var/lib/rag_proxy/sparse`) so that after finalize the sidecar writes the CSC + jsonl corpus to NVMe and reopens both with `numpy`/`jsonl` mmap (`SPARSE_MMAP=true`). Steady-state RSS then tracks the working set rather than the whole inverted index plus document text, and a restart loads the snapshot instead of scrolling Qdrant. Empty `SPARSE_INDEX_PATH` keeps the old heap-only behaviour. Cap `SPARSE_MAX_POINTS` only on memory-constrained hosts; `GET /health` reports `truncated: true` when the cap is hiding part of the corpus, plus `mmap` / `persist_dir` when a snapshot is live. Every `SPARSE_REFRESH_SEC` tick rebuilds from scratch (~12 min at 1.5M docs), so keep that interval long. The shipped unit uses 6 h. It is only a safety net, because the ingest worker already reindexes on idle via `INGEST_SPARSE_REINDEX`.
 
 Failed syncs (Qdrant still booting, network blip) do **not** wait a full `SPARSE_REFRESH_SEC`. The refresh loop uses capped exponential backoff: start at `SPARSE_INITIAL_RETRY_SEC` (default `5`), double until `SPARSE_RETRY_MAX_SEC` (default `300`), then return to `SPARSE_REFRESH_SEC` after a successful sync.
 
@@ -375,12 +386,39 @@ Details: [docker/README.md](../docker/README.md).
 | *(default)* | `rag-proxy` |
 | `qdrant` | Bundled Qdrant on the compose network |
 | `cognitive` | Rerank, sparse BM25, TurboVec sidecars (URLs wired in `docker-compose.yml`) |
-| `llama-swap` | Optional bundled GPU router for single-box dev — not started by default |
+| `llama-swap` | Optional bundled GPU router for single-box dev. Not started by default |
 
 Set `LLAMA_SWAP_URL`, `EMBED_URL`, and `QDRANT_URL` in `docker/.env` before `up`. There is no nomic-embed container. Walkthrough: [docker/README.md](../docker/README.md).
 
 ## Runtime config: proxy vs rag_admin
 
-**rag_proxy** has no in-process settings API. Change `.env` (or systemd `EnvironmentFile`) and restart the proxy. Per-request overrides use HTTP headers — [Headers and clients](headers-and-clients.md).
+**rag_proxy** has no in-process settings API. Change `.env` (or systemd `EnvironmentFile`) and restart the proxy. Per-request overrides use HTTP headers. See [Headers and clients](headers-and-clients.md).
 
 **rag_admin** persists operator knobs via `GET /settings`, `POST /settings/save/{group}`, and `GET /api/settings/status`. Saved values are written to `RAG_ADMIN_ENV_FILE` / `RAG_PROXY_ENV_FILE`; ingest worker hot-reloads some keys; proxy and cognitive flags require a proxy restart.
+
+## See also
+
+- [Getting started](getting-started.md#configure-env): the minimum `.env` to get a first answer.
+- [Deployment](deployment.md): where the env files live under systemd and Docker.
+- [Ingest and admin](ingest-and-admin.md): the Settings UI that writes these env files for you.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Admin Codemap](CODEMAPS/admin.md)
+- [Architecture](architecture.md)
+- [Codemaps](CODEMAPS/INDEX.md)
+- [Cognitive pipeline](cognitive-pipeline.md)
+- [Cognitive RAG Proxy: Operator Reference](COGNITIVE_RAG_PLAN.md)
+- [Deployment](deployment.md)
+- [Getting started](getting-started.md)
+- [Headers and clients](headers-and-clients.md)
+- [Ingest and admin](ingest-and-admin.md)
+- [MemGraphRAG operator guide](memgraphrag.md)
+- [Observability](observability.md)
+- [Performance tuning](performance.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+- [Scripts](../scripts/README.md)
+- [Sidecars Codemap](CODEMAPS/sidecars.md)
+<!-- backlinks:end -->

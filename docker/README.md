@@ -1,6 +1,10 @@
+[Docs home](../docs/README.md) › Docker stack
+
 # Docker stack (rag-proxy)
 
-Clients use **rag-proxy** on port **8088** (`/v1`). Chat (`LLAMA_SWAP_URL`) and embeddings (`EMBED_URL`) are **external** — set them in `docker/.env` so the proxy can run on a different host from your LLMs.
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+
+Clients use **rag-proxy** on port **8088** (`/v1`). Chat (`LLAMA_SWAP_URL`) and embeddings (`EMBED_URL`) are **external**. Set them in `docker/.env` so the proxy can run on a different host from your models.
 
 Optional compose **profiles**:
 
@@ -116,23 +120,23 @@ Optional `llama-swap` profile also reads `LLAMA_SWAP_HOST_PORT` (default `8080`)
 
 Contract matches `rag_proxy/stages/tier2_rerank.py` and `rag_proxy/clients/qdrant.py`.
 
-When `SIDECAR_TOKEN` is set in `docker/.env`, compose passes it to all three sidecars and they require the `X-Internal-Token` header on their work-doing routes (`/rerank`, `/reindex`, and TurboVec `/add` `/remove` `/save`); rag-proxy reads the same value from `docker/.env`. Unset (default) = no check. Details: [Deployment — Sidecars](../docs/deployment.md#sidecars).
+When `SIDECAR_TOKEN` is set in `docker/.env`, compose passes it to all three sidecars and they require the `X-Internal-Token` header on their work-doing routes (`/rerank`, `/reindex`, and TurboVec `/add` `/remove` `/save`); rag-proxy reads the same value from `docker/.env`. Unset (default) = no check. Details: [Deployment: Sidecars](../docs/deployment.md#sidecars).
 
-**Reranker** — `POST /rerank`
+**Reranker**: `POST /rerank`
 
 ```json
 {"pairs": [{"query": "...", "document": "..."}], "top_k": 5}
 -> {"indices": [2, 0, 1]}
 ```
 
-**Sparse index** — `POST /search`
+**Sparse index**: `POST /search`
 
 ```json
 {"query": "...", "limit": 20, "collection": "your_collection"}
 -> {"results": [{"id": "...", "score": 1.2, "payload": {"text": "..."}}]}
 ```
 
-**Sparse reindex** — `POST /reindex` (after Qdrant ingest)
+**Sparse reindex**: `POST /reindex` (after Qdrant ingest)
 
 ```json
 {"collection": "your_collection"}
@@ -140,7 +144,7 @@ When `SIDECAR_TOKEN` is set in `docker/.env`, compose passes it to all three sid
 
 Sparse `/search` uses the `collection` field to select the synced BM25 index. Reindex after ingest; unknown collections return empty results (fail-open). Zero-score BM25 hits are omitted (small collections may return fewer than `limit` results).
 
-**TurboVec** — `POST /search` (set `DENSE_BACKEND=turbovec` on the proxy)
+**TurboVec**: `POST /search` (set `DENSE_BACKEND=turbovec` on the proxy)
 
 ```json
 {"vector": [0.1, ...], "limit": 5, "score_threshold": 0.0}

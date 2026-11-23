@@ -1,6 +1,9 @@
+[Docs home](../README.md) › [Codemaps](INDEX.md) › Ingest codemap
+
 # Ingest Codemap
 
-**Last Updated:** 2026-09-22
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-09-22 · **Owner:** @kevyn
+
 **Entry Points:** `ingest/worker.py` (`IngestWorker`), started from `rag_admin` lifespan / jobs
 
 ## Architecture
@@ -47,7 +50,16 @@ Admin queue (SQLite)
 | --- | --- |
 | `scripts/requeue_all_ingest.py` | Re-chunk after `INGEST_CHUNK_*` changes |
 
-## Related Areas
+## See also
 
-- [admin.md](admin.md) — UI / Settings that drive the worker
+- [admin.md](admin.md): UI / Settings that drive the worker
 - [Ingest and admin](../ingest-and-admin.md)
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Admin Codemap](admin.md)
+- [Codemaps](INDEX.md)
+- [Proxy Codemap](proxy.md)
+- [rag_proxy docs](../README.md)
+<!-- backlinks:end -->

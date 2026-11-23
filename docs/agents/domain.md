@@ -1,4 +1,8 @@
+[Docs home](../README.md) › Agent notes › Domain docs
+
 # Domain Docs
+
+> **Type:** Reference · **Audience:** agents · **Last reviewed:** 2026-10-22 · **Owner:** @kevyn
 
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
@@ -49,3 +53,14 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+## See also
+
+- [Glossary](../../GLOSSARY.md): the vocabulary this page tells you to use.
+- [Issue tracker](issue-tracker.md): where tickets and specs live.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [rag_proxy docs](../README.md)
+<!-- backlinks:end -->

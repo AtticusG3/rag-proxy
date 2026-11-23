@@ -1,4 +1,8 @@
+[Docs home](../README.md) › Agent notes › Issue tracker
+
 # Issue tracker: Gitea
+
+> **Type:** Reference · **Audience:** agents · **Last reviewed:** 2026-10-22 · **Owner:** @kevyn
 
 Issues, specs and PRs for this repo live on Kevyn's Gitea at **`git.kevynwatkins.com`**, repo **`default/rag-proxy`**. GitHub (`AtticusG3/rag-proxy`) is only a mirror. Its issues #23-#45 were copied here on 22 Oct 2026 (GitHub #n = Gitea #n-17) and the GitHub copies are frozen; don't use them.
 
@@ -79,3 +83,16 @@ Tickets follow `/to-tickets`: `Parent: #<n>` at the top, `## What to build` (end
 - Branch from up-to-date `main` on Gitea. Never push straight to `main`.
 - Open the PR on Gitea against `main` (`POST "$G/pulls"` with `{"head": "<branch>", "base": "main", "title": "...", "body": "..."}`) and put `Closes #<n>` in the body for the ticket(s) it finishes.
 - Don't merge your own PR; Kevyn merges.
+
+## See also
+
+- [Triage labels](triage-labels.md): what each label means.
+- [AGENTS.md](../../AGENTS.md): the issue workflow summary.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Domain Docs](domain.md)
+- [rag_proxy docs](../README.md)
+- [Triage Labels](triage-labels.md)
+<!-- backlinks:end -->

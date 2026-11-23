@@ -1,6 +1,9 @@
+[Docs home](../README.md) › Codemaps
+
 # Codemaps
 
-**Last Updated:** 2026-09-22
+> **Type:** Reference (index) · **Audience:** developers, agents · **Last reviewed:** 2026-09-22 · **Owner:** @kevyn
+
 
 Module maps for contributors and agents. Operator guides stay under [docs/README.md](../README.md). Path-level agent notes: [AGENTS.md](../../AGENTS.md).
 
@@ -29,9 +32,20 @@ Docker default: rag-proxy container only; Qdrant/chat/embed via docker/.env URLs
 Optional compose profiles: qdrant, cognitive, llama-swap (see docker/README.md)
 ```
 
-## Related operator docs
+## See also
 
 - [Architecture](../architecture.md)
 - [Configuration](../configuration.md)
 - [Ingest and admin](../ingest-and-admin.md)
 - [MemGraphRAG](../memgraphrag.md)
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Admin Codemap](admin.md)
+- [Architecture](../architecture.md)
+- [Ingest Codemap](ingest.md)
+- [Proxy Codemap](proxy.md)
+- [rag_proxy docs](../README.md)
+- [Sidecars Codemap](sidecars.md)
+<!-- backlinks:end -->

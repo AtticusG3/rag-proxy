@@ -1,4 +1,8 @@
+[Docs home](README.md) › Performance tuning
+
 # Performance tuning
+
+> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
 
 Operator guide for latency, memory, and observability trade-offs. Complements [Configuration](configuration.md) and [Observability](observability.md).
 
@@ -33,7 +37,7 @@ Approximate relative cost (depends on hardware and corpus size):
 | Flag | Extra work | Notes |
 | --- | --- | --- |
 | `ENABLE_HYBRID_RETRIEVAL` | +sparse HTTP call (parallel with dense) | Better recall; needs `SPARSE_INDEX_URL` sidecar. Set sidecar `SPARSE_INDEX_PATH` so BM25 mmaps from NVMe instead of holding the corpus in RAM. Keep `SPARSE_RESERVE_FRACTION=0` unless you want reserved sparse-only slots |
-| `DENSE_BACKEND=turbovec` | Dense ANN via TurboVec; Qdrant payload fetch | Cuts Qdrant RAM; retune `SIMILARITY_THRESHOLD` — [TurboVec rollout](configuration.md#turbovec-rollout-cut-qdrant-ram). The `.tvim` file is a snapshot the process still loads into RAM; turbovec 0.8 has no mmap view |
+| `DENSE_BACKEND=turbovec` | Dense ANN via TurboVec; Qdrant payload fetch | Cuts Qdrant RAM; retune `SIMILARITY_THRESHOLD` (see [TurboVec rollout](configuration.md#turbovec-rollout-cut-qdrant-ram)). The `.tvim` file is a snapshot the process still loads into RAM; turbovec 0.8 has no mmap view |
 | `ENABLE_RERANKER` | +rerank HTTP call | CPU sidecar; set `RERANK_STAGE_TIMEOUT_MS` |
 | `ENABLE_QUERY_REWRITE` / `ENABLE_QUERY_REWRITE_LLM` | Regex and/or LLM rewrite | LLM path adds tens–hundreds of ms |
 | `ENABLE_INTENT_ROUTER` | Rules + optional tiny LLM | `INTENT_TIMEOUT_MS` caps model call |
@@ -52,7 +56,7 @@ Approximate relative cost (depends on hardware and corpus size):
 - Bypass per request with `X-No-Cache: true`.
 - Check `embed_cache` in `GET /debug` and `rag_embed_cache_*` metrics.
 
-HTTP connection pools for embed, Qdrant, and sparse start at app lifespan — no per-request client creation on the retrieval path. Sidecar keepalive is `SIDECAR_MAX_KEEPALIVE` (default 20). `UPSTREAM_MAX_KEEPALIVE=0` applies only to the chat upstream.
+HTTP connection pools for embed, Qdrant, and sparse start at app lifespan, so there is no per-request client creation on the retrieval path. Sidecar keepalive is `SIDECAR_MAX_KEEPALIVE` (default 20). `UPSTREAM_MAX_KEEPALIVE=0` applies only to the chat upstream.
 
 ## Context budget
 
@@ -63,7 +67,7 @@ HTTP connection pools for embed, Qdrant, and sparse start at app lifespan — no
 | `DEFAULT_COMPLETION_RESERVE` | `1024` | Tokens reserved for assistant reply |
 | `ENABLE_TOKENIZER_ESTIMATE` | `false` | Use tiktoken (`cl100k_base`) instead of chars/4 |
 
-When tokenizer estimate is on, injection truncates by **tokens**, aligning better with upstream context limits. When off, char-based budget remains (legacy behavior).
+When tokenizer estimate is on, injection truncates by **tokens**, aligning better with upstream context limits. When off, char-based budget remains (legacy behaviour).
 
 Embed input uses **tail** truncation (`prepare_embed_text`) so the latest user text is preserved in long prompts.
 
@@ -85,7 +89,7 @@ Timeouts fail-open: the stage records an error and the request continues.
 
 ## Linux production runtime
 
-`uvicorn[standard]` pulls in `uvloop` and `httptools` on Linux. The default `rag_proxy.py` entrypoint uses uvicorn defaults — on Linux production hosts this typically selects uvloop automatically when installed.
+`uvicorn[standard]` pulls in `uvloop` and `httptools` on Linux. The default `rag_proxy.py` entrypoint uses uvicorn defaults. On Linux production hosts this typically selects uvloop automatically when installed.
 
 Example explicit start (Linux):
 
@@ -117,9 +121,17 @@ pytest tests/test_benchmarks.py --benchmark-only
 
 If the plugin is missing, these tests auto-skip and do not affect regular unit test runs.
 
-## Related docs
+## See also
 
-- [Observability](observability.md) — traces, metrics, greps
-- [Configuration](configuration.md) — all env vars
-- [Cognitive pipeline](cognitive-pipeline.md) — stage order and flags
-- [Deployment](deployment.md) — systemd and Docker
+- [Observability](observability.md): traces, metrics, greps
+- [Configuration](configuration.md): all env vars
+- [Cognitive pipeline](cognitive-pipeline.md): stage order and flags
+- [Deployment](deployment.md): systemd and Docker
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Observability](observability.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+<!-- backlinks:end -->

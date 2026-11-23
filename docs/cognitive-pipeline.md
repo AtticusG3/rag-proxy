@@ -1,6 +1,10 @@
+[Docs home](README.md) › Cognitive pipeline
+
 # Cognitive pipeline
 
-Optional tiered RAG pipeline controlled by `ENABLE_COGNITIVE_PIPELINE` and per-stage `ENABLE_*` flags. Default is **off** — legacy always-retrieve behavior.
+> **Type:** Explanation · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+
+Optional tiered RAG pipeline controlled by `ENABLE_COGNITIVE_PIPELINE` and per-stage `ENABLE_*` flags. Default is **off**, which keeps the legacy always-retrieve behaviour.
 
 **Detailed operator reference** (step-by-step rollout, full flag matrix, failure modes): [COGNITIVE_RAG_PLAN.md](COGNITIVE_RAG_PLAN.md).
 
@@ -10,11 +14,11 @@ Optional tiered RAG pipeline controlled by `ENABLE_COGNITIVE_PIPELINE` and per-s
 2. You want to skip retrieval for greetings/simple prompts, add hybrid search, reranking, or tier-3 features.
 3. You can observe traces (`ENABLE_REQUEST_TRACE=true`) during rollout.
 
-Do **not** enable cognitive flags until [Getting started — Verify the stack](getting-started.md#verify-the-stack) passes.
+Do **not** enable cognitive flags until [Getting started: Verify the stack](getting-started.md#verify-the-stack) passes.
 
 ## Master switch
 
-| Value | Behavior |
+| Value | Behaviour |
 | --- | --- |
 | `ENABLE_COGNITIVE_PIPELINE=false` | Legacy: always embed + dense Qdrant + inject |
 | `ENABLE_COGNITIVE_PIPELINE=true` | Full stage list in `pipeline_stages.py`; each stage gated by its own flag and budget |
@@ -58,7 +62,7 @@ flowchart LR
 
 Related flags not tied to a single stage: `GATING_LOG_ONLY` (gating observe-only), `ENABLE_REQUEST_TRACE` / `ENABLE_JSON_LOGS` / `ENABLE_METRICS` (observability).
 
-**Stage registration vs flags:** `pipeline_stages.py` always registers `tier0`, `retrieve`, and `context` when the cognitive pipeline runs. Per-stage `ENABLE_*` flags (and budgets) control behavior inside the stage — e.g. `tier0` appears in traces but skips heuristics when `ENABLE_TIER0_HEURISTICS=false`.
+**Stage registration vs flags:** `pipeline_stages.py` always registers `tier0`, `retrieve`, and `context` when the cognitive pipeline runs. Per-stage `ENABLE_*` flags (and budgets) control behaviour inside the stage. For example, `tier0` appears in traces but skips heuristics when `ENABLE_TIER0_HEURISTICS=false`.
 
 ## Recommended rollout
 
@@ -71,12 +75,12 @@ flowchart TD
   G --> W["4. One flag per week\nintent, rewrite, hybrid, rerank, tier 3"]
 ```
 
-1. **Baseline** — `ENABLE_COGNITIVE_PIPELINE=false`; confirm inject logs.
-2. **Pipeline on, observe** — `ENABLE_COGNITIVE_PIPELINE=true`, `ENABLE_TIER0_HEURISTICS=true`, `GATING_LOG_ONLY=true`, `ENABLE_RETRIEVAL_GATING=false`.
-3. **Gating live** — `ENABLE_RETRIEVAL_GATING=true`, `GATING_LOG_ONLY=false`; greetings should skip retrieval.
-4. **One flag per week** — intent, rewrite, hybrid, reranker, tier 3 subsystems.
+1. **Baseline**: `ENABLE_COGNITIVE_PIPELINE=false`; confirm inject logs.
+2. **Pipeline on, observe**: `ENABLE_COGNITIVE_PIPELINE=true`, `ENABLE_TIER0_HEURISTICS=true`, `GATING_LOG_ONLY=true`, `ENABLE_RETRIEVAL_GATING=false`.
+3. **Gating live**: `ENABLE_RETRIEVAL_GATING=true`, `GATING_LOG_ONLY=false`; greetings should skip retrieval.
+4. **One flag per week**: intent, rewrite, hybrid, reranker, tier 3 subsystems.
 
-Full phase commands and verification table: [COGNITIVE_RAG_PLAN.md — Enabling cognitive mode](COGNITIVE_RAG_PLAN.md#enabling-cognitive-mode-step-by-step).
+Full phase commands and verification table: [COGNITIVE_RAG_PLAN.md: Enabling cognitive mode](COGNITIVE_RAG_PLAN.md#enabling-cognitive-mode-step-by-step).
 
 ## Latency budgets
 
@@ -94,7 +98,7 @@ Full phase commands and verification table: [COGNITIVE_RAG_PLAN.md — Enabling 
 | Dense TurboVec | `TURBOVEC_URL` + `DENSE_BACKEND=turbovec` (`sidecars/turbovec`, port 8097 typical) |
 | Reranker | `RERANKER_URL` sidecar (`sidecars/rerank`, port 8095 typical) |
 | Graph | `GRAPH_DB_PATH` SQLite with `entities` / `edges` |
-| MemGraphRAG | `MEMGRAPHRAG_DB_PATH`; build index — see [MemGraphRAG operator guide](memgraphrag.md) |
+| MemGraphRAG | `MEMGRAPHRAG_DB_PATH`; build the index with the [MemGraphRAG operator guide](memgraphrag.md) |
 | Rolling memory | `MEMORY_DB_PATH`; client sends `X-Conversation-Id` |
 | Tools | `TOOL_ALLOWED_ROOTS` comma-separated absolute paths |
 
@@ -102,16 +106,16 @@ Docker service map: [docker/README.md](../docker/README.md).
 
 ## Per-request overrides
 
-Headers on chat `POST` only — see [Headers and clients](headers-and-clients.md):
+Headers apply to chat `POST` only. See [Headers and clients](headers-and-clients.md):
 
-- `X-RAG-Mode: off` — skip all RAG for one request
-- `X-RAG-Mode: force` — always retrieve; bypass tier0/gating skip
-- `X-No-Cache: true` — bypass embed cache when `ENABLE_EMBED_CACHE=true`
-- `X-Conversation-Id` — session key for rolling memory
+- `X-RAG-Mode: off`: skip all RAG for one request
+- `X-RAG-Mode: force`: always retrieve; bypass tier0/gating skip
+- `X-No-Cache: true`: bypass embed cache when `ENABLE_EMBED_CACHE=true`
+- `X-Conversation-Id`: session key for rolling memory
 
 ## Reading results
 
-Cognitive requests emit `trace=...` summary lines when `ENABLE_REQUEST_TRACE=true`. Field reference: [Observability](observability.md) and [COGNITIVE_RAG_PLAN.md — Reading logs](COGNITIVE_RAG_PLAN.md#reading-logs-and-traces).
+Cognitive requests emit `trace=...` summary lines when `ENABLE_REQUEST_TRACE=true`. Field reference: [Observability](observability.md) and [COGNITIVE_RAG_PLAN.md: Reading logs](COGNITIVE_RAG_PLAN.md#reading-logs-and-traces).
 
 ## Model recommendations (examples)
 
@@ -121,6 +125,24 @@ Cognitive requests emit `trace=...` summary lines when `ENABLE_REQUEST_TRACE=tru
 | Rerank | bge-reranker-base (CPU sidecar) |
 | Main chat | Your upstream stack (`LLAMA_SWAP_URL`) |
 
-## Related configuration
+## See also
 
-All flags and defaults: [Configuration — Cognitive pipeline](configuration.md#cognitive-pipeline-master-and-stages).
+All flags and defaults: [Configuration: Cognitive pipeline](configuration.md#cognitive-pipeline-master-and-stages).
+
+- [COGNITIVE_RAG_PLAN.md](COGNITIVE_RAG_PLAN.md): the step-by-step rollout and full flag matrix.
+- [Observability](observability.md): how to read the `trace=` lines each stage writes.
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Architecture](architecture.md)
+- [Cognitive RAG Proxy: Operator Reference](COGNITIVE_RAG_PLAN.md)
+- [Configuration](configuration.md)
+- [Deployment](deployment.md)
+- [Getting started](getting-started.md)
+- [Headers and clients](headers-and-clients.md)
+- [MemGraphRAG operator guide](memgraphrag.md)
+- [Performance tuning](performance.md)
+- [rag_proxy](../README.md)
+- [rag_proxy docs](README.md)
+<!-- backlinks:end -->

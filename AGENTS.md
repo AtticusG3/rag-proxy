@@ -1,4 +1,4 @@
-# rag_proxy — Agent Guide
+# rag_proxy: Agent Guide
 
 Transparent RAG middleware: optional tiered cognitive pipeline, then forward to any OpenAI-compatible upstream (`LLAMA_SWAP_URL`). Default remains embed → Qdrant dense search → inject (fail-open).
 
@@ -11,6 +11,7 @@ Overnight agents (autodev) read this first. Run these from the repo root.
 - **One file or test:** `python -m pytest -q tests/test_env_file.py` or `python -m pytest -q tests -k <name>`
 - **Typecheck:** none configured
 - **Lint:** none configured
+- **Docs lint:** `python3 <skills>/kevyn-docs-standard/scripts/docs_lint.py .` (`<skills>` is your lane's skills folder; the lint already skips dot folders). Must report 0 errors before you push. Repo words it should accept live in `.docs-lint-allow`.
 - **Baseline on `main` (`1bcf459`):** about 515 passed, 14 skipped. `tests/test_listing_parser.py::test_parse_live_dotsrc_root` fails because it goes to the internet (#21), and `tests/test_memgraphrag_cache.py` is sometimes flaky (#22). Anything else failing is yours.
 
 ## No-go areas
@@ -20,6 +21,17 @@ Overnight agents (autodev) read this first. Run these from the repo root.
 - Don't change the systemd units (`*.service`), `docker-compose.yml` published ports or `deploy/` unless the ticket names them.
 - Don't touch `.agents/skills/`, `.cursor/`, the issue tracker, GitHub or the GitHub mirror.
 - Fail-open stays: a cognitive or retrieval error must never break the upstream request.
+
+## Documentation rule (mandatory)
+
+Docs are part of done. Follow the `kevyn-docs-standard` skill.
+
+1. Any change to behaviour, config, CLI, API, deploy steps or user-visible output updates the matching docs **in the same PR**.
+2. Update `Last reviewed:` on every page you touch.
+3. Add a CHANGELOG line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) when users or operators will notice.
+4. New pages: add breadcrumbs, `See also`, a `Linked from` block, and list them in [docs/README.md](docs/README.md).
+5. Run the docs lint (see **Commands**) with `--fix-backlinks` and fix every error before pushing.
+6. If no docs change is needed, say "no docs impact" and why in the PR description.
 
 ## Engineering principles
 
@@ -43,8 +55,8 @@ All work follows `.cursor/rules/engineering-principles.mdc` (Rules 1–8).
 | `rag_proxy/upstream_client.py` | Shared upstream httpx pool, `relay_upstream`, stream janitor |
 | `rag_proxy/stages/` | Tier 0–3 stage implementations |
 | `rag_proxy/memgraphrag/` | MemGraphRAG: three-layer memory (schema/fact/passage) + PPR retrieval |
-| `rag_proxy/memgraphrag/memory.py` | `ThreeLayerMemory` — SQLite-backed three-layer memory with inter-layer indices |
-| `rag_proxy/memgraphrag/retrieval.py` | `MemGraphRetriever` — fact scoring → rerank → PPR graph walk → passage retrieval |
+| `rag_proxy/memgraphrag/memory.py` | `ThreeLayerMemory`: SQLite-backed three-layer memory with inter-layer indices |
+| `rag_proxy/memgraphrag/retrieval.py` | `MemGraphRetriever`: fact scoring → rerank → PPR graph walk → passage retrieval |
 | `rag_proxy/stages/tier3_memgraphrag.py` | MemGraphRAG pipeline stage (after graph, before tools) |
 | `scripts/build_memgraphrag_index.py` | Offline indexing: chunk → entity/rel extraction → ontology filter → memory build |
 | `tests/` | Offline pytest |
@@ -98,7 +110,7 @@ python -m rag_admin           # admin UI, needs ADMIN_PASSWORD / ADMIN_SESSION_S
 
 Windows: `.\scripts\run-tests.ps1` (see Learned Workspace Facts).
 
-Known state: see **Commands** above. CI runs the offline suite on every push and PR (`.gitea/workflows/ci.yaml`, #7); the two known-red nodes — the internet-dependent listing parser test and the sometimes-flaky memgraphrag cache file — are deselected there.
+Known state: see **Commands** above. CI runs the offline suite on every push and PR (`.gitea/workflows/ci.yaml`, #7); the two known-red nodes (the internet-dependent listing parser test and the sometimes-flaky memgraphrag cache file) are deselected there.
 
 ## Issue workflow
 
@@ -119,7 +131,7 @@ Known state: see **Commands** above. CI runs the offline suite on every push and
 
 These live in `.cursor/skills/`. The vendored Matt Pocock skills are in `.agents/skills/` (see **Agent skills** above).
 
-## Skills (user — `~/.cursor/skills/`)
+## Skills (user level, in your home folder)
 
 | Skill | Use when |
 | --- | --- |
@@ -133,11 +145,11 @@ Stack profiles for all `C:\Cursor IDE\*` projects: `WORKSPACE-STACKS.md` inside 
 
 Shared `httpx.AsyncClient` started in app lifespan (`startup_upstream_client` / `shutdown_upstream_client`). Tune via `.env.example`:
 
-- `UPSTREAM_MAX_CONNECTIONS` — pool size cap
-- `UPSTREAM_MAX_KEEPALIVE` / `UPSTREAM_KEEPALIVE_EXPIRY_SEC` — upstream keepalive (0 = close after one-shot polls). Sidecar pools use `SIDECAR_MAX_KEEPALIVE` (default 20)
-- `UPSTREAM_IDLE_SWEEP_SEC` — janitor interval for abandoned streams
-- `UPSTREAM_STREAM_ABANDON_SEC` — after the first SSE byte, close when nothing is relayed for this long (not total stream age)
-- `UPSTREAM_FIRST_BYTE_SEC` — before the first byte, wait this long (default: `UPSTREAM_TIMEOUT_SEC`) so a cold model load is not reaped
+- `UPSTREAM_MAX_CONNECTIONS`: pool size cap
+- `UPSTREAM_MAX_KEEPALIVE` / `UPSTREAM_KEEPALIVE_EXPIRY_SEC`: upstream keepalive (0 = close after one-shot polls). Sidecar pools use `SIDECAR_MAX_KEEPALIVE` (default 20)
+- `UPSTREAM_IDLE_SWEEP_SEC`: janitor interval for abandoned streams
+- `UPSTREAM_STREAM_ABANDON_SEC`: after the first SSE byte, close when nothing is relayed for this long (not total stream age)
+- `UPSTREAM_FIRST_BYTE_SEC`: before the first byte, wait this long (default: `UPSTREAM_TIMEOUT_SEC`) so a cold model load is not reaped
 
 `close_upstream_response` closes the Response only; `relay_upstream` handles streaming relay and registration for the janitor.
 
@@ -166,6 +178,7 @@ Operator guides: **docs/README.md** (index). Entry point: **README.md** (quick s
 | Admin UI and ingest | `docs/ingest-and-admin.md` |
 | MemGraphRAG | `docs/memgraphrag.md` |
 | Codemaps (module map) | `docs/CODEMAPS/INDEX.md` |
+| Release notes | `CHANGELOG.md` |
 
 ## Cognitive pipeline
 
@@ -187,11 +200,11 @@ Operator guides: **docs/README.md** (index). Entry point: **README.md** (quick s
 - Git remotes: `origin` (Gitea primary) `https://git.kevynwatkins.com/kevyn/rag-proxy.git`; `github` (secondary) `https://github.com/AtticusG3/rag-proxy.git`
 - `gh` CLI works for GitHub (`AtticusG3/rag-proxy`); Gitea `origin` pull requests use the Gitea web UI, not `gh`
 - Default ports (all overridable in `.env`): proxy `8088`, llama-swap chat `8080`; embeddings are `EMBED_URL` (Qwen `embed-pool` / OpenAI-compatible API), not a nomic-embed sidecar and not served on the proxy port
-- `rag_admin` and ingest are optional and separate from the proxy — any host with reachable Qdrant/embed URLs
-- Docker: `docker compose up` starts **rag-proxy** only; set remote `LLAMA_SWAP_URL` / `EMBED_URL` / `QDRANT_URL` in `docker/.env` — no nomic-embed container, no default `depends_on` llama-swap
-- Example systemd units: `rag-proxy.service`, optional legacy `nomic-embed.service` — edit paths before install; missing venv causes systemd 203/EXEC
+- `rag_admin` and ingest are optional and separate from the proxy. They run on any host with reachable Qdrant/embed URLs
+- Docker: `docker compose up` starts **rag-proxy** only; set remote `LLAMA_SWAP_URL` / `EMBED_URL` / `QDRANT_URL` in `docker/.env`. Compose has no embed container and no default `depends_on` on the model router
+- Example systemd units: `rag-proxy.service` and an optional legacy GPU embed unit. Edit paths before install; missing venv causes systemd 203/EXEC
 - Shell sessions do not auto-load `.env`; source explicitly (`set -a; . ./.env; set +a`) before smoke scripts
 - Production tuning reference: `SIMILARITY_THRESHOLD=0.65`, `TOP_K=5`, `EMBED_MAX_CHARS=2000`
-- Buster sparse sidecar (`:18096`) is populated: 2.11M docs / `nomad_knowledge_base_qwen3`. Snapshot at `/var/lib/rag_proxy/sparse` (~5.1G: CSC + jsonl). After mmap load, RSS is ~0.75G (was 17.0G heap / 24.9G rebuild peak). Restart answers `/health` immediately (`status=starting` until the snapshot is mapped) and skips the Qdrant scroll. First boot or `POST /reindex` still rebuilds from Qdrant and peaks near the old heap size. TurboVec (`:18097`, 2.1M vectors, ~8G RSS) already snapshots `.tvim` but `IdMapIndex.load` copies the index into RAM — the library has no mmap view.
+- The production sparse sidecar (`:18096`) is populated: 2.11M docs. Snapshot at `/var/lib/rag_proxy/sparse` (~5.1G: CSC + jsonl). After mmap load, RSS is ~0.75G (was 17.0G heap / 24.9G rebuild peak). Restart answers `/health` immediately (`status=starting` until the snapshot is mapped) and skips the Qdrant scroll. First boot or `POST /reindex` still rebuilds from Qdrant and peaks near the old heap size. TurboVec (`:18097`, 2.1M vectors, ~8G RSS) already snapshots `.tvim` but `IdMapIndex.load` copies the index into RAM, because the library has no mmap view.
 - Proxy has no in-process settings API (change `.env` / systemd and restart). `rag_admin` Settings UI writes env files (`GET /settings`, `POST /settings/save/{group}`, `GET /api/settings/status`). Per-request `x-rag-mode` / `x-no-cache` / `x-conversation-id` headers; `GET /metrics` is Prometheus counters only
 - Run offline tests from repo root with `.\scripts\run-tests.ps1` (uses `.venv\Scripts\python.exe` when present)

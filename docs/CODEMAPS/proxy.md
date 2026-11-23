@@ -1,6 +1,9 @@
+[Docs home](../README.md) › [Codemaps](INDEX.md) › Proxy codemap
+
 # Proxy Codemap
 
-**Last Updated:** 2026-11-16
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-11-16 · **Owner:** @kevyn
+
 **Entry Points:** `rag_proxy.py`, `python -m rag_proxy`, `rag_proxy/app.py`
 
 ## Architecture
@@ -62,8 +65,16 @@ Client POST /v1/chat/completions
 - Qdrant (`QDRANT_URL` / `QDRANT_COLLECTION`)
 - Optional: TurboVec, sparse BM25, reranker, MemGraphRAG SQLite
 
-## Related Areas
+## See also
 
-- [ingest.md](ingest.md) — indexing into Qdrant / TurboVec dual-write
-- [sidecars.md](sidecars.md) — HTTP services the proxy calls
-- [Architecture](../architecture.md) — operator narrative
+- [ingest.md](ingest.md): indexing into Qdrant / TurboVec dual-write
+- [sidecars.md](sidecars.md): HTTP services the proxy calls
+- [Architecture](../architecture.md): operator narrative
+
+## Linked from
+
+<!-- backlinks:start -->
+- [Codemaps](INDEX.md)
+- [rag_proxy docs](../README.md)
+- [Sidecars Codemap](sidecars.md)
+<!-- backlinks:end -->
