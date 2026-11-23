@@ -2,7 +2,7 @@
 
 # Ingest and admin
 
-> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-11-23 · **Owner:** @kevyn
 
 Optional content management stack for indexing ZIM archives, PDFs, and text into Qdrant. It is separate from the core proxy. You can run `rag_proxy` against an existing Qdrant collection without ever running admin/ingest.
 
@@ -70,9 +70,22 @@ Uses uvicorn; bind and paths from environment (see below).
 - Dashboard and ingest job status
 - ZIM catalog subscriptions and downloads
 - PDF/text upload queue
-- Content explorer for indexed material
+- Content Explorer: browse remote catalogs and manage subscriptions (`/explorer`)
 - arXiv and archive catalog providers (`rag_admin/catalog/`)
 - **Settings** (`/settings`): persist ingest, proxy, cognitive, MemGraphRAG, and observability knobs to env files (see below)
+
+### Content Explorer (catalog browse)
+
+`/explorer` browses remote catalogs so you can subscribe and download into the ingest queue. It is not a viewer for already-indexed Qdrant chunks.
+
+| Source id | Tab label | Role |
+| --- | --- | --- |
+| `kiwix` | Kiwix (official) | Official ZIM mirror (`lb.download.kiwix.org`). **Default** when you open `/explorer` with no `source=` query |
+| `dotsrc` | Kiwix (dotsrc) | Danish dotsrc mirror. Still enabled for existing subscriptions and deep paths, but its root listing is category folders with no ZIM links, so it is a poor first screen |
+| `archive` | Internet Archive | Collections and item files (ZIM, PDF, text) |
+| `arxiv` | arXiv | Category browse and paper PDF subscribe |
+
+`DEFAULT_SOURCE` in `rag_admin/catalog/providers.py` is `kiwix` (#55). HTML and JSON browse endpoints (`GET /explorer`, `GET /api/catalog/browse`) both default to that id. Pass `?source=dotsrc` (or another enabled id) when you need a different tab. Planned sources (`gutenberg`, `openlibrary`, `wikimedia`) stay in the registry with `enabled=False` until wired.
 
 ### Settings UI
 
@@ -100,6 +113,10 @@ Status API: `GET /api/settings/status` (service reachability for the Settings pa
 ### Security
 
 Startup **refuses** default `ADMIN_SESSION_SECRET` and `ADMIN_PASSWORD` unless `ADMIN_ALLOW_INSECURE_DEFAULTS=true` (local dev only). Set strong secrets before exposing beyond localhost.
+
+Auth is session-cookie based (`rag_admin_session`). Unauthenticated **page** requests redirect to `/login` (303). Unauthenticated **`/api/*`** requests return JSON `401` with `{"detail": "Not authenticated"}` from the auth middleware (`rag_admin/auth.py`). Raising `HTTPException` inside that middleware used to surface as a bare `500`; clients should treat `401` as "log in again", not as a server fault (#19).
+
+Public without a session: `/health`, `/login`, `/static`, `/favicon.ico`.
 
 Default bind: `127.0.0.1:8087`. Configure **Primary embed URL** to match proxy (`embed-pool` typical); set **Ingest embed URLs** to override the embed endpoint used by bulk ingest alone.
 
@@ -224,9 +241,13 @@ The Jobs page (`/jobs`) lets operators reprioritise the queue and sort the file 
 
 Priority changes post to `POST /api/ingest/priority-form`. The added **size** column shows on-disk file size alongside chunk progress.
 
-### Stall detection
+### Stall detection and endpoint outages
 
 `ingest/stall.py` marks long-idle jobs using `INGEST_STALL_MINUTES` **only while embed and Qdrant are healthy**. If the embed model is down, ingest waits and keeps already-upserted chunks; Retry / Restart stalled resume from `chunks_embedded` instead of deleting Qdrant points and starting at zero. Use `python scripts/requeue_all_ingest.py` only when you intend to re-chunk.
+
+When a file hits `EndpointUnavailable`, the worker re-queues it with chunks kept, then pauses about **1 second** (`_OUTAGE_BACKOFF_SEC` in `ingest/worker.py`) before the next claim. The wait is interruptible (`self._stop.wait`), so stop/shutdown still returns promptly. Without that pause the loop reclaimed the same file as fast as the CPU allowed, flooded SQLite with writes, and API readers saw `database is locked` (#45).
+
+Every ingest SQLite connection also sets `PRAGMA busy_timeout = 5000` (`ingest/db.py`), so a competing writer waits up to 5 seconds instead of failing the admin Jobs/status poll immediately.
 
 The Jobs page auto-refreshes while files are pending or running and shows embed rate (chunks/min). A waiting banner appears when an ingest endpoint is down.
 
