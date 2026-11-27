@@ -12,21 +12,26 @@ jobs:
     # They are not tested automatically; a maintainer starts this workflow by hand after review.
     if: ${{ !startsWith(github.head_ref, 'gh-pr/') }}
     runs-on: ubuntu-latest
+    # actions/setup-python has no builds for the Debian image the runners start jobs in,
+    # so the job runs in the official Python image instead.
+    container: python:3.12-bookworm
     steps:
+      - name: Install Node.js
+        # The Python image has no Node.js, and the checkout and cache actions need it to run.
+        # shortcut: Debian's Node.js 18 is older than the Node.js 20 these actions ask for, move to an image with both if one stops running on it
+        run: apt-get update && apt-get install -y --no-install-recommends nodejs
+
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/cache@v4
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
+          path: ~/.cache/pip
+          key: pip-py312-${{ hashFiles('requirements.txt', 'requirements-dev.txt') }}
 
       - name: Install dependencies
         run: |
-          # Do not upgrade pip: the runner image ships a Debian-managed pip whose
-          # RECORD file is absent, so --upgrade pip fails with "Cannot uninstall pip 24.0".
+          # Do not upgrade pip: the image's pip is new enough, and on the runners' own image
+          # (Debian-managed pip, no RECORD file) --upgrade pip fails with "Cannot uninstall pip 24.0".
           python -m pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Test
