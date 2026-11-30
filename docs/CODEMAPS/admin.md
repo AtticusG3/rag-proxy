@@ -2,7 +2,7 @@
 
 # Admin Codemap
 
-> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-11-16 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-11-30 · **Owner:** @kevyn
 
 **Entry Points:** `python -m rag_admin`, `rag_admin/app.py` (`create_app`)
 
@@ -26,7 +26,7 @@ rag_admin FastAPI (:ADMIN_PORT, default 8087)
 | Module | Purpose |
 | --- | --- |
 | `rag_admin/app.py` | App factory, lifespan (worker + guards) |
-| `rag_admin/auth.py` | Session cookie HMAC + SQLite sessions |
+| `rag_admin/auth.py` | Session cookie HMAC + SQLite sessions; unauthenticated `/api/*` → JSON 401 (pages → `/login`) |
 | `rag_admin/config.py` | Admin/ingest env defaults |
 | `rag_admin/db.py` | Admin SQLite (queue, sessions, catalog) |
 | `rag_admin/env_file.py` | Atomic `KEY=VALUE` read/write; rejects CR/LF/NUL in values |
@@ -35,7 +35,8 @@ rag_admin FastAPI (:ADMIN_PORT, default 8087)
 | `rag_admin/settings_ui.py` | Settings form rendering helpers |
 | `rag_admin/job_runner.py` | Background jobs (`memgraph_build`, `sidecar_migrate`); `reconcile_orphans` on startup |
 | `rag_admin/routes/dashboard.py` | Dashboard / jobs views |
-| `rag_admin/routes/explorer.py` | Content explorer + subscriptions |
+| `rag_admin/routes/explorer.py` | Catalog Content Explorer + subscriptions; default browse source `kiwix` (`DEFAULT_SOURCE`) |
+| `rag_admin/catalog/providers.py` | Catalog source registry (`SOURCES`, `DEFAULT_SOURCE`) |
 | `rag_admin/routes/zim.py` | ZIM / upload pages |
 | `rag_admin/routes/ingest.py` | `/api/ingest/*` queue API |
 | `rag_admin/routes/settings.py` | Settings HTML + save / status / restart / sidecar migrate / MemGraph build |
