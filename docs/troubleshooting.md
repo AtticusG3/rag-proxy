@@ -2,7 +2,7 @@
 
 # Troubleshooting
 
-> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 Common symptoms when operating rag_proxy. Start with [Getting started: Verify the stack](getting-started.md#verify-the-stack) if you have not already.
 
@@ -173,6 +173,9 @@ journalctl -u rag-proxy -f | grep -E 'RAG:|trace=|WARNING'
 | --- | --- | --- |
 | `status=203/EXEC` on rag-proxy/rag-admin | `ExecStart` python path or `WorkingDirectory` wrong | Run `bash scripts/install-systemd-units.sh` from repo root; verify `ls -l /opt/ai/venv/bin/python` or `$REPO/.venv/bin/python` |
 | Chunks not increasing | Open **Jobs** (live refresh) | If the page says it is waiting for embed/Qdrant, fix that endpoint and ingest will resume from the last chunk. If the file is `stalled` while endpoints are healthy, click Restart (this keeps existing chunks). |
+| Jobs / status returns `database is locked` while embed is down | Worker was spinning on `EndpointUnavailable` and starving SQLite readers | Current builds pause ~1 s before retry after an outage and set `PRAGMA busy_timeout = 5000` on ingest connections. Fix the embed/Qdrant endpoint; upgrade if you are on a build before #45 |
+| Unauthenticated `/api/*` call returns `500` | Old auth middleware raised inside middleware | Current builds return JSON `401` `{"detail": "Not authenticated"}`. Log in (or send the session cookie); do not treat this as an ingest crash (#19) |
+| Content Explorer root shows folders but no ZIM files | Browse is on `dotsrc` (or an old bookmark with `?source=dotsrc`) | Open `/explorer` with no `source=` (defaults to `kiwix`), or switch to the Kiwix (official) tab. The dotsrc root is category folders only (#55); deep paths and existing subscriptions still work |
 | Queue idle forever after a crash | Admin logs for `ingest file worker thread(s) missing` or a HuggingFace `PanicException` | HF tokenizers can raise a pyo3 `PanicException` (`BaseException`). Current builds catch it per file and `GET /api/ingest/status` (Jobs live refresh) calls `ensure_workers()` to respawn dead threads. Open Jobs or hit status once; no service restart needed |
 | Very slow embed | Dashboard tuning panel | Raise `INGEST_EMBED_CONCURRENCY` and `INGEST_BATCH_SIZE`; use GPU embed for bulk |
 | Wrong embed host | `EMBED_URL` on admin host | Admin defaults differ from the proxy if unset. Set it explicitly (the `embed-pool` API, not the legacy `:8089` embed unit) |
@@ -180,7 +183,6 @@ journalctl -u rag-proxy -f | grep -E 'RAG:|trace=|WARNING'
 | End-of-run delay | `INGEST_SPARSE_REINDEX=idle` | Full BM25 rebuild when the queue drains. Set `off` during bulk |
 | Slow `systemctl stop rag-admin` | Shutdown used to run BM25 flush (up to 5 min) | Fixed in recent builds: shutdown skips flush; use **Rebuild BM25 now** if needed |
 | Pause seems ineffective | Pause only blocked new files; in-flight ZIM kept embedding | Pause now aborts at batch boundaries and re-queues the current file |
-
 | Nomic still on GPU after pause | `EMBED_ON_DEMAND=false` or idle timer not elapsed | Default: units unload after `EMBED_IDLE_PAUSED_SEC` (30s) when paused; set `EMBED_IDLE_PAUSED_SEC=5` for faster VRAM free |
 | First RAG query slow after idle | Cold-start on embed host (nomic on-demand or llama-swap model load) | Expected when embed was unloaded; set `EMBED_ON_DEMAND=false` with llama-swap or use `EMBED_QUERY_ALWAYS_ON` for legacy nomic |
 | `systemctl stop` hangs on proxy | Uvicorn waited forever for open SSE streams | Set `PROXY_GRACEFUL_SHUTDOWN_SEC=15` (default); unit `TimeoutStopSec=30` |

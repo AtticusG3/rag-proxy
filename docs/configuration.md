@@ -2,7 +2,7 @@
 
 # Configuration
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 All settings load from environment variables. The proxy does not read `.env` by itself: export it in your shell (`set -a; . ./.env; set +a`), use systemd `EnvironmentFile`, or use Docker compose `env_file`. Defaults live in `rag_proxy/config.py`; [.env.example](../.env.example) is the bare-metal template; [docker/.env.example](../docker/.env.example) is the Docker / split-host template (`embed-pool`, remote URLs).
 
@@ -250,7 +250,7 @@ Optional JSONL capture for fine-tuning exports and RAG improvement review. This 
 | `ENABLE_TRANSCRIPT_CAPTURE` | `false` | Master switch for transcript JSONL capture |
 | `FINETUNE_LOG_PATH` | `/var/lib/rag_proxy/capture/finetune.jsonl` | Sanitized request + assistant completion stream |
 | `RAG_IMPROVEMENT_LOG_PATH` | `/var/lib/rag_proxy/capture/rag_improvement.jsonl` | Query, retrieval metadata, hits, and Q&A stream |
-| `TRANSCRIPT_STRIP_PROXY_ARTEFACTS` | `true` | Remove RAG and rolling-memory system prefixes from captured messages |
+| `TRANSCRIPT_STRIP_PROXY_ARTEFACTS` | `true` | Strip injected RAG and rolling-memory system blocks from captured messages. Injection wraps each block in `<rag-context-start>` / `<rag-context-end>` markers (`rag_proxy/rag_context.py`) so blank lines inside chunks do not truncate the strip early (#23) |
 | `TRANSCRIPT_HEADER_OPT_IN` | `false` | Require `X-Capture-Log: true` per request when enabled |
 | `TRANSCRIPT_SAMPLE_RATE` | `1.0` | Capture sample rate from `0.0` to `1.0` |
 | `TRANSCRIPT_HIT_PREVIEW_CHARS` | `300` | Max characters of each hit stored in RAG improvement records |
