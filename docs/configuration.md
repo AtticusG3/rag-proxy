@@ -2,7 +2,7 @@
 
 # Configuration
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-30 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 All settings load from environment variables. The proxy does not read `.env` by itself: export it in your shell (`set -a; . ./.env; set +a`), use systemd `EnvironmentFile`, or use Docker compose `env_file`. Defaults live in `rag_proxy/config.py`; [.env.example](../.env.example) is the bare-metal template; [docker/.env.example](../docker/.env.example) is the Docker / split-host template (`embed-pool`, remote URLs).
 

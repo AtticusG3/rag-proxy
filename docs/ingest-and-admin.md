@@ -2,7 +2,7 @@
 
 # Ingest and admin
 
-> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-11-30 · **Owner:** @kevyn
+> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 Optional content management stack for indexing ZIM archives, PDFs, and text into Qdrant. It is separate from the core proxy. You can run `rag_proxy` against an existing Qdrant collection without ever running admin/ingest.
 

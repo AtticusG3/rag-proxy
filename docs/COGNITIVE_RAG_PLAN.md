@@ -2,7 +2,7 @@
 
 # Cognitive RAG Proxy: Operator Reference
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-23 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 Detailed rollout phases, flag matrix, and failure modes for the cognitive pipeline. Architecture implemented in the `rag_proxy/` package.
 
@@ -175,7 +175,7 @@ Optional JSONL capture for fine-tuning exports and RAG corpus promotion. Separat
 | `ENABLE_TRANSCRIPT_CAPTURE` | false | Master switch |
 | `FINETUNE_LOG_PATH` | `/var/lib/rag_proxy/capture/finetune.jsonl` | Sanitized request + assistant completion |
 | `RAG_IMPROVEMENT_LOG_PATH` | `/var/lib/rag_proxy/capture/rag_improvement.jsonl` | Query, retrieval metadata, hits, Q&A |
-| `TRANSCRIPT_STRIP_PROXY_ARTEFACTS` | true | Strip RAG/memory prefixes from captured messages |
+| `TRANSCRIPT_STRIP_PROXY_ARTEFACTS` | true | Strip injected RAG and rolling-memory blocks wrapped in `<rag-context-start>` / `<rag-context-end>` markers |
 | `TRANSCRIPT_HEADER_OPT_IN` | false | Require `X-Capture-Log: true` per request |
 | `TRANSCRIPT_SAMPLE_RATE` | 1.0 | Sample rate 0.0–1.0 |
 | `TRANSCRIPT_HIT_PREVIEW_CHARS` | 300 | Hit preview length in RAG improvement records |

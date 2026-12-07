@@ -2,7 +2,7 @@
 
 # Sidecars Codemap
 
-> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-11-16 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 **Entry Points:** each `sidecars/*/app.py` (Docker `--profile cognitive` or systemd units; MCP standalone)
 
@@ -27,6 +27,8 @@ rag_proxy / ingest / MCP
 | MCP RAG | `sidecars/mcp_rag/` | MCP tools: KB search modes + personal `memory_*` (SDK 2; 2026-07-28 and 2025 clients) | `9001` |
 
 Each HTTP sidecar follows `app.py` + `core.py` (+ `Dockerfile` / `requirements.txt`).
+
+**Mutating-route auth:** when `SIDECAR_TOKEN` is set, rerank `/rerank`, sparse `/reindex`, and TurboVec `/add` `/remove` `/reindex` `/save` require `X-Internal-Token` (`require_sidecar_token` in each `app.py`). Clients build that header via `rag_proxy/sidecar_auth.sidecar_auth_headers` (proxy, ingest, migrate script, MCP retrieve). Unset = no check. Read-only `/health` and `/search` never require it. See [Deployment: Sidecars](../deployment.md#sidecars).
 
 ## MCP tools (`sidecars/mcp_rag/`)
 
