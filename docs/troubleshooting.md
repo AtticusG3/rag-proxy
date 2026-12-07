@@ -2,7 +2,7 @@
 
 # Troubleshooting
 
-> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-11-30 · **Owner:** @kevyn
+> **Type:** How-to · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 Common symptoms when operating rag_proxy. Start with [Getting started: Verify the stack](getting-started.md#verify-the-stack) if you have not already.
 

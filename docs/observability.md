@@ -2,7 +2,7 @@
 
 # Observability
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
 
 Logs, request traces, and optional Prometheus-style counters on the main proxy port.
 
@@ -23,7 +23,7 @@ trace=a1b2c3d4e5f6 tier=tier2_retrieval intent=infra_debug retrieval=full chunks
 | `intent` | Classified intent label (for example `infra_debug`) |
 | `retrieval` | `skip`, `light`, or `full` |
 | `chunks` | Count injected into system message |
-| `stages` | Comma-separated stage markers such as `retrieve:5`, `inject:3`, `rerank:ok` or `intent:<label>:<confidence>`. Only stages that record a marker appear, so skipped or disabled stages are missing |
+| `stages` | Comma-separated stage markers such as `retrieve:5`, `inject:3`, `rerank:ok` or `intent:<label>:<confidence>`. Context inject also emits `inject:budget0` when the resolved RAG budget is 0, and `inject:empty_text` when hits with blank text were dropped. Only stages that record a marker appear, so skipped or disabled stages are missing |
 | `latency_ms` | Per-stage milliseconds |
 
 Legacy mode (`ENABLE_COGNITIVE_PIPELINE=false`) uses the same `trace=` summary format; `stages` is typically `retrieve:<hits>,inject:<chunks>` and `intent` stays `unknown`.

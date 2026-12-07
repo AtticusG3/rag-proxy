@@ -11,11 +11,13 @@ Dates are YYYY-MM-DD (AEST). Numbers in brackets are Gitea issues or pull reques
 - `CHANGELOG.md` (this file), back-filled from the v1.1.0 and v1.2.0 release commits (#68).
 - Docs index lists every page with its type, status and review date (#68).
 - Operator docs for Content Explorer catalog sources (kiwix default browse), ingest outage backoff / SQLite `busy_timeout`, and admin `/api/*` JSON 401 behaviour.
+- Sidecars codemap notes optional `SIDECAR_TOKEN` / `X-Internal-Token` on mutating routes (#56).
 
 ### Changed
 
 - Docs follow the house docs standard: Australian spelling, no em dashes, `Last reviewed` stamps, breadcrumbs, `See also` and `Linked from` on every page. `AGENTS.md` now carries the mandatory docs rule (#68).
 - Transcript capture docs note the `<rag-context-start>` / `<rag-context-end>` markers used when stripping injected blocks (#23).
+- Trace docs list `inject:budget0` and `inject:empty_text` stage markers.
 
 ### Fixed
 
