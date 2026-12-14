@@ -2,7 +2,7 @@
 
 # Sidecars Codemap
 
-> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-12-14 · **Owner:** @kevyn
 
 **Entry Points:** each `sidecars/*/app.py` (Docker `--profile cognitive` or systemd units; MCP standalone)
 

@@ -2,7 +2,7 @@
 
 # Observability
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-14 · **Owner:** @kevyn
 
 Logs, request traces, and optional Prometheus-style counters on the main proxy port.
 

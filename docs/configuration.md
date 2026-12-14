@@ -2,7 +2,7 @@
 
 # Configuration
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-07 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-14 · **Owner:** @kevyn
 
 All settings load from environment variables. The proxy does not read `.env` by itself: export it in your shell (`set -a; . ./.env; set +a`), use systemd `EnvironmentFile`, or use Docker compose `env_file`. Defaults live in `rag_proxy/config.py`; [.env.example](../.env.example) is the bare-metal template; [docker/.env.example](../docker/.env.example) is the Docker / split-host template (`embed-pool`, remote URLs).
 
@@ -217,7 +217,7 @@ TurboVec remains the live ANN index; Qdrant is then payload (+ vector source for
 | `TOOL_BUDGET_MS` | `300` | Tools stage min budget |
 | `TOOL_MAX_OUTPUT_CHARS` | `4000` | Max chars read per tool |
 | `MEMORY_DB_PATH` | `/var/lib/rag_proxy/memory.sqlite` | Rolling memory SQLite |
-| `MEMORY_TTL_HOURS` | `72` | Saved memory older than this is not injected (`0` = never expires) |
+| `MEMORY_TTL_HOURS` | `72` | Saved memory older than this is not injected (`0` = never expires). Expired rows are skipped, not deleted; the next refresh overwrites them |
 | `MEMORY_REFRESH_TURNS` | `8` | Save the current question every N user turns (`0` = never save) |
 | `MEMGRAPHRAG_DB_PATH` | `/var/lib/rag_proxy/memgraphrag.sqlite` | MemGraphRAG index |
 | `MEMGRAPHRAG_FACT_TOP_K` | `20` | Fact candidates for PPR |
