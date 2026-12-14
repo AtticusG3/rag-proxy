@@ -18,6 +18,7 @@ Dates are YYYY-MM-DD (AEST). Numbers in brackets are Gitea issues or pull reques
 - Docs follow the house docs standard: Australian spelling, no em dashes, `Last reviewed` stamps, breadcrumbs, `See also` and `Linked from` on every page. `AGENTS.md` now carries the mandatory docs rule (#68).
 - Transcript capture docs note the `<rag-context-start>` / `<rag-context-end>` markers used when stripping injected blocks (#23).
 - Trace docs list `inject:budget0` and `inject:empty_text` stage markers.
+- Rolling memory docs note that `MEMORY_TTL_HOURS` skips expired rows on load (they are not deleted) and that saves store the latest question verbatim.
 
 ### Fixed
 
