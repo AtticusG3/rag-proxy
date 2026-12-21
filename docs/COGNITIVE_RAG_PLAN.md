@@ -2,7 +2,7 @@
 
 # Cognitive RAG Proxy: Operator Reference
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-14 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-21 · **Owner:** @kevyn
 
 Detailed rollout phases, flag matrix, and failure modes for the cognitive pipeline. Architecture implemented in the `rag_proxy/` package.
 

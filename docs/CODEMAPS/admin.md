@@ -2,7 +2,7 @@
 
 # Admin Codemap
 
-> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-12-14 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-12-21 · **Owner:** @kevyn
 
 **Entry Points:** `python -m rag_admin`, `rag_admin/app.py` (`create_app`)
 

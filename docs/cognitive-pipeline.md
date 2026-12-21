@@ -2,7 +2,7 @@
 
 # Cognitive pipeline
 
-> **Type:** Explanation · **Audience:** operators · **Last reviewed:** 2026-12-14 · **Owner:** @kevyn
+> **Type:** Explanation · **Audience:** operators · **Last reviewed:** 2026-12-21 · **Owner:** @kevyn
 
 Optional tiered RAG pipeline controlled by `ENABLE_COGNITIVE_PIPELINE` and per-stage `ENABLE_*` flags. Default is **off**, which keeps the legacy always-retrieve behaviour.
 

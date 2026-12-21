@@ -12,6 +12,7 @@ Dates are YYYY-MM-DD (AEST). Numbers in brackets are Gitea issues or pull reques
 - Docs index lists every page with its type, status and review date (#68).
 - Operator docs for Content Explorer catalog sources (kiwix default browse), ingest outage backoff / SQLite `busy_timeout`, and admin `/api/*` JSON 401 behaviour.
 - Sidecars codemap notes optional `SIDECAR_TOKEN` / `X-Internal-Token` on mutating routes (#56).
+- Proxy codemap covers JSON `502`/`504` upstream header failures, non-SSE stream relay rules, and `sidecar_auth` / RAG block markers.
 
 ### Changed
 

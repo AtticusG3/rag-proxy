@@ -2,7 +2,7 @@
 
 # Ingest Codemap
 
-> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-12-14 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** developers, agents · **Last reviewed:** 2026-12-21 · **Owner:** @kevyn
 
 **Entry Points:** `ingest/worker.py` (`IngestWorker`), started from `rag_admin` lifespan / jobs
 

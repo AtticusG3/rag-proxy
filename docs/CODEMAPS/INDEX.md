@@ -2,7 +2,7 @@
 
 # Codemaps
 
-> **Type:** Reference (index) · **Audience:** developers, agents · **Last reviewed:** 2026-09-22 · **Owner:** @kevyn
+> **Type:** Reference (index) · **Audience:** developers, agents · **Last reviewed:** 2026-12-21 · **Owner:** @kevyn
 
 
 Module maps for contributors and agents. Operator guides stay under [docs/README.md](../README.md). Path-level agent notes: [AGENTS.md](../../AGENTS.md).
