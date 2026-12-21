@@ -2,7 +2,7 @@
 
 # Cognitive pipeline
 
-> **Type:** Explanation · **Audience:** operators · **Last reviewed:** 2026-11-22 · **Owner:** @kevyn
+> **Type:** Explanation · **Audience:** operators · **Last reviewed:** 2026-12-21 · **Owner:** @kevyn
 
 Optional tiered RAG pipeline controlled by `ENABLE_COGNITIVE_PIPELINE` and per-stage `ENABLE_*` flags. Default is **off**, which keeps the legacy always-retrieve behaviour.
 
@@ -57,7 +57,7 @@ flowchart LR
 | graph | `ENABLE_GRAPH_LOOKUP` | Infra graph SQLite lookup |
 | memgraphrag | `ENABLE_MEMGRAPHRAG` | Fact scoring + PPR + passages |
 | tools | `ENABLE_TOOLS` | Reads `docker-compose.yml`, `compose.yaml` or `.env.example` from the first `TOOL_ALLOWED_ROOTS` entry that has any, and only when the query names the file |
-| memory | `ENABLE_ROLLING_MEMORY` | Last-question recall (`X-Conversation-Id`); saved verbatim every `MEMORY_REFRESH_TURNS` turns, skipped after `MEMORY_TTL_HOURS` |
+| memory | `ENABLE_ROLLING_MEMORY` | Last-question recall (`X-Conversation-Id`); stores the latest question verbatim every `MEMORY_REFRESH_TURNS` turns (not a model summary). Rows older than `MEMORY_TTL_HOURS` are skipped on load, not deleted (`0` = never expire) |
 | context | *(always when hits exist)* | Assemble and inject; round-robins across hit sources (dense/sparse/graph/MemGraph) so one score scale cannot starve the budget; `ENABLE_TOKENIZER_ESTIMATE`, `ENABLE_SEMANTIC_DEDUPE`, `ENABLE_EMBED_CACHE` affect assembly |
 
 Related flags not tied to a single stage: `GATING_LOG_ONLY` (gating observe-only), `ENABLE_REQUEST_TRACE` / `ENABLE_JSON_LOGS` / `ENABLE_METRICS` (observability).
