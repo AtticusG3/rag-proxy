@@ -2,7 +2,7 @@
 
 # Cognitive RAG Proxy: Operator Reference
 
-> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-11-23 · **Owner:** @kevyn
+> **Type:** Reference · **Audience:** operators · **Last reviewed:** 2026-12-28 · **Owner:** @kevyn
 
 Detailed rollout phases, flag matrix, and failure modes for the cognitive pipeline. Architecture implemented in the `rag_proxy/` package.
 
@@ -111,7 +111,7 @@ trace=a1b2c3d4e5f6 tier=tier2_retrieval intent=infra_debug retrieval=full chunks
 | `intent` | Classified intent label |
 | `retrieval` | `skip`, `light`, or `full` |
 | `chunks` | Count injected into system message |
-| `stages` | Comma-separated stage markers such as `retrieve:5`, `inject:3`, `rerank:ok` or `intent:<label>:<confidence>`. Only stages that record a marker appear, so skipped or disabled stages are missing |
+| `stages` | Comma-separated stage markers such as `retrieve:5`, `inject:3`, `rerank:ok` or `intent:<label>:<confidence>`. Context inject also emits `inject:budget0` when the resolved RAG budget is 0, and `inject:empty_text` when hits with blank text were dropped. Only stages that record a marker appear, so skipped or disabled stages are missing |
 | `latency_ms` | Per-stage milliseconds |
 
 Set `ENABLE_JSON_LOGS=true` for machine-readable JSON (includes `gating_would_skip`, `scores`, `errors`).
@@ -175,9 +175,9 @@ Optional JSONL capture for fine-tuning exports and RAG corpus promotion. Separat
 | `ENABLE_TRANSCRIPT_CAPTURE` | false | Master switch |
 | `FINETUNE_LOG_PATH` | `/var/lib/rag_proxy/capture/finetune.jsonl` | Sanitized request + assistant completion |
 | `RAG_IMPROVEMENT_LOG_PATH` | `/var/lib/rag_proxy/capture/rag_improvement.jsonl` | Query, retrieval metadata, hits, Q&A |
-| `TRANSCRIPT_STRIP_PROXY_ARTEFACTS` | true | Strip RAG/memory prefixes from captured messages |
+| `TRANSCRIPT_STRIP_PROXY_ARTEFACTS` | true | Strip injected RAG and rolling-memory blocks wrapped in `<rag-context-start>` / `<rag-context-end>` markers |
 | `TRANSCRIPT_HEADER_OPT_IN` | false | Require `X-Capture-Log: true` per request |
-| `TRANSCRIPT_SAMPLE_RATE` | 1.0 | Sample rate 0.0–1.0 |
+| `TRANSCRIPT_SAMPLE_RATE` | 1.0 | Sample rate 0.0-1.0 |
 | `TRANSCRIPT_HIT_PREVIEW_CHARS` | 300 | Hit preview length in RAG improvement records |
 | `ENABLE_RAG_CORPUS_AUTO_INGEST` | false | Promote eligible Q&A pairs to Qdrant after append |
 | `RAG_CORPUS_COLLECTION` | `nomad_conversation_derived` | Derived collection (separate from main KB) |
